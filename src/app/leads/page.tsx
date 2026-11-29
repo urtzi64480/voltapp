@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn, echecSupabase } from "@/lib/utils";
+import { copierPhotosVersClient, messageBilanPhotos } from "@/lib/photos-lead";
 
 const STATUT_LABEL: Record<StatutDemande, string> = {
   nouveau: "Nouveau",
@@ -60,6 +61,42 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
   const [photoModal, setPhotoModal] = useState<number | null>(null);
   const router = useRouter();
 
+  // Enregistrer les photos de la demande dans une fiche client (déjà créée, ou celle liée à cette demande).
+  const [choixFiche, setChoixFiche] = useState(false);
+  type FicheCourte = { id: string; nom: string; prenom: string | null; telephone: string | null; email: string | null };
+  const [fiches, setFiches] = useState<FicheCourte[] | null>(null);
+  const [ficheCible, setFicheCible] = useState(demande.client_id ?? "");
+  const [copie, setCopie] = useState(false);
+  const [retourCopie, setRetourCopie] = useState<string | null>(null);
+
+  async function enregistrerPhotos(clientId: string) {
+    if (!clientId || copie) return;
+    setCopie(true); setRetourCopie(null);
+    try {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) { setRetourCopie("Session expirée : reconnecte-toi."); return; }
+      const bilan = await copierPhotosVersClient(supabase, session.user.id, clientId, demande.id, demande.photos);
+      setRetourCopie(messageBilanPhotos(bilan));
+      if (bilan.echecs === 0) setChoixFiche(false);
+    } finally { setCopie(false); }
+  }
+  async function ouvrirChoixFiche() {
+    if (demande.client_id) { void enregistrerPhotos(demande.client_id); return; }
+    setChoixFiche(true);
+    if (fiches) return;
+    const { data, error } = await supabase.from("clients").select("id, nom, prenom, telephone, email").order("nom");
+    if (error) { setRetourCopie("Liste des clients indisponible."); return; }
+    const liste = (data ?? []) as FicheCourte[];
+    setFiches(liste);
+    // Présélection : même téléphone, même e-mail ou même nom que la demande.
+    const chiffres = (t?: string | null) => (t ?? "").replace(/\D/g, "");
+    const tel = chiffres(demande.telephone);
+    const trouve = liste.find(c => tel.length >= 9 && chiffres(c.telephone) === tel)
+      ?? liste.find(c => !!demande.email && c.email?.toLowerCase() === demande.email.toLowerCase())
+      ?? liste.find(c => `${c.prenom ?? ""} ${c.nom}`.trim().toLowerCase() === demande.nom.trim().toLowerCase() || c.nom.trim().toLowerCase() === demande.nom.trim().toLowerCase());
+    if (trouve) setFicheCible(trouve.id);
+  }
+
   const marquerVu = async () => {
     if (demande.statut !== "nouveau") return;
     const { error } = await supabase.from("demandes_client").update({ statut: "vu" }).eq("id", demande.id);
@@ -97,6 +134,12 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
       }).eq("id", demande.id);
       // Le client est créé : on avertit sans bloquer la suite, la demande restera simplement « non convertie »
       echecSupabase(errConversion, "Marquage de la demande comme convertie");
+
+      // Les photos du client suivent dans sa fiche (copie : elles restent même si la demande est supprimée plus tard).
+      if (demande.photos.length > 0) {
+        const bilan = await copierPhotosVersClient(supabase, session.user.id, client.id, demande.id, demande.photos).catch(() => null);
+        if (!bilan || bilan.echecs > 0) console.error("Photos de la demande non toutes copiées dans la fiche :", bilan);
+      }
 
       onRefresh();
       router.push(`/devis/nouveau?client_id=${client.id}&objet=${encodeURIComponent(demande.type_travaux.join(", "))}`);
@@ -229,6 +272,26 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
                   ))}
                 </div>
                 {photoModal !== null && <PhotoModal urls={demande.photos} depart={photoModal} onClose={() => setPhotoModal(null)} />}
+                <div className="mt-3 space-y-2">
+                  {choixFiche && !demande.client_id && (
+                    <div className="flex flex-wrap items-center gap-2">
+                      <select className="input flex-1 min-w-[180px] !py-2 !text-sm" value={ficheCible} onChange={e => setFicheCible(e.target.value)} aria-label="Fiche client" disabled={!fiches}>
+                        <option value="">{fiches ? "— Choisir la fiche client —" : "Chargement…"}</option>
+                        {(fiches ?? []).map(c => <option key={c.id} value={c.id}>{[c.prenom, c.nom].filter(Boolean).join(" ")}</option>)}
+                      </select>
+                      <button type="button" className="btn-volt !py-2" disabled={!ficheCible || copie} onClick={() => void enregistrerPhotos(ficheCible)}>
+                        {copie ? <Loader2 size={14} className="animate-spin" /> : <ImageIcon size={14} />} Enregistrer
+                      </button>
+                    </div>
+                  )}
+                  {!(choixFiche && !demande.client_id) && (
+                    <button type="button" className="btn-ghost !py-2 !text-sm" disabled={copie} onClick={() => void ouvrirChoixFiche()}>
+                      {copie ? <Loader2 size={14} className="animate-spin" /> : <ImageIcon size={14} />}
+                      {demande.client_id ? "Enregistrer les photos dans la fiche client" : "Enregistrer dans une fiche client…"}
+                    </button>
+                  )}
+                  {retourCopie && <p className="text-xs text-ink-600" role="status">{retourCopie}</p>}
+                </div>
               </div>
             )}
 
