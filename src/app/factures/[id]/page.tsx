@@ -76,7 +76,24 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
       });
 
     Promise.all([
-      supabase.from("factures").select("*, client:clients(*), lignes:facture_lignes(*)").eq("id", id).single(),
+      supabase.from("factures").select("*, client:clients(*), lignes:facture_lignes(*)").eq("id", id).single()
+        .then(async (res) => {
+          // Les lignes de facture ne gardent pas la part service des kits : on la relit sur le devis d'origine.
+          // (échec silencieux : sans cette info, un kit reste simplement non modifiable)
+          const f = res.data as any;
+          if (f?.devis_id && Array.isArray(f.lignes) && f.lignes.length > 0) {
+            try {
+              const { data: dl } = await supabase.from("devis_lignes").select("nom, quantite, prix_unitaire, kit_ratio_service").eq("devis_id", f.devis_id);
+              const cle = (n: unknown, q: unknown, p: unknown) => `${n}|${Number(q)}|${Number(p)}`;
+              const ratios = new Map<string, number>();
+              for (const d of (dl ?? []) as { nom: string; quantite: number; prix_unitaire: number; kit_ratio_service: number | null }[]) {
+                if (d.kit_ratio_service != null) ratios.set(cle(d.nom, d.quantite, d.prix_unitaire), Number(d.kit_ratio_service));
+              }
+              if (ratios.size > 0) f.lignes = f.lignes.map((l: any) => { const r = ratios.get(cle(l.nom, l.quantite, l.prix_unitaire)); return r !== undefined ? { ...l, kit_ratio_service: r } : l; });
+            } catch { /* ignoré */ }
+          }
+          return res;
+        }),
       supabase.from("apporteurs").select("id,nom,entreprise").eq("actif", true).order("nom"),
       supabase.from("acomptes").select("*").eq("facture_id", id).order("date_versement"),
       supabase.auth.getSession().then(async ({ data: { session } }) => session ? await supabase.from("profil").select("*").eq("id", session.user.id).maybeSingle() : { data: null }),
@@ -409,7 +426,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
               <div className="bg-white rounded-2xl p-4 sm:p-6 max-w-md w-full shadow-2xl max-h-[88vh] max-h-[88dvh] overflow-y-auto overscroll-contain">
                 {baisse.etape === "saisie" ? (
                   <>
-                    <h3 className="font-semibold text-ink-900 text-lg mb-1">Facturer moins que prévu</h3>
+                    <h3 className="font-semibold text-ink-900 text-lg mb-1">Modifier les heures de main-d&apos;œuvre</h3>
                     <p className="text-sm text-ink-500 mb-4">Change les quantités à la baisse (ex. 4 h → 3 h), ou garde la facture identique au devis. Main-d&apos;œuvre et services uniquement : les matériaux ne changent pas.</p>
                     <div className="space-y-3 mb-4">
                       {modifiables.map(l => (
@@ -543,6 +560,15 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
           </div>
         )}
 
+        {facture.statut === "a_envoyer" && lignes.some(ligneServiceModifiable) && !factureAvecKit(lignes as any[]) && (
+          <button onClick={() => setBaisse({ etape: "saisie", saisies: {} })} className="btn-volt w-full justify-center mb-3">
+            Modifier les heures de main-d&apos;œuvre
+          </button>
+        )}
+        {facture.statut !== "a_envoyer" && (
+          <p className="text-xs text-ink-400 mb-3">Les quantités ne sont modifiables que tant que la facture est « À envoyer » (ici : {STATUT_LABELS[facture.statut] ?? facture.statut}).</p>
+        )}
+
         <div className="card card-inner mb-4">
           <table className="w-full text-sm">
             <thead>
@@ -632,11 +658,13 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
           <p className="text-xs text-ink-300 mt-3">{profil?.mention_tva || "TVA non applicable — Art. 293 B du CGI"}</p>
         </div>
 
-        {facture.statut === "a_envoyer" && lignes.some(ligneServiceModifiable) && (
+        {facture.statut === "a_envoyer" && (
           <div className="card card-inner mb-4">
             <p className="font-semibold text-ink-900 text-sm mb-1">Quantités de service</p>
-            {factureAvecKit(lignes as any[]) ? (
-              <p className="text-xs text-ink-400">Cette facture contient un kit : pour facturer moins de main-d&apos;œuvre, modifie le devis.</p>
+            {!lignes.some(ligneServiceModifiable) ? (
+              <p className="text-xs text-ink-400">Aucune ligne de main-d&apos;œuvre ou de service à diminuer sur cette facture (les matériaux et les kits ne changent pas).</p>
+            ) : factureAvecKit(lignes as any[]) ? (
+              <p className="text-xs text-ink-400">Cette facture contient un kit dont la part service est inconnue : pour facturer moins de main-d&apos;œuvre, modifie le devis.</p>
             ) : (
               <>
                 <p className="text-xs text-ink-400 mb-3">Facturer moins d&apos;heures ou de prestations que prévu au devis (ex. 4 h prévues, 3 h faites). Uniquement à la baisse, avant l&apos;envoi.</p>

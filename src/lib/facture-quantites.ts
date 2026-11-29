@@ -13,6 +13,8 @@ const arrondi2 = (n: number) => Math.round((n + Number.EPSILON) * 100) / 100;
 
 export interface LigneFacturePourBaisse {
   id: string; nom: string; quantite: number; prix_unitaire: number; type_branche: string; unite?: string | null; kit_description?: string | null;
+  /** Part service d'un kit (reprise du devis d'origine) ; null/absent hors kit. */
+  kit_ratio_service?: number | null;
 }
 export interface FacturePourBaisse {
   total_service: number; total_materiau: number;
@@ -20,11 +22,13 @@ export interface FacturePourBaisse {
 }
 
 /** Une ligne est modifiable si c'est du service hors kit. */
-export const ligneServiceModifiable = (l: Pick<LigneFacturePourBaisse, "type_branche" | "kit_description">) =>
-  l.type_branche === "service" && !l.kit_description;
+export const ligneServiceModifiable = (l: Pick<LigneFacturePourBaisse, "type_branche" | "kit_description" | "kit_ratio_service">) =>
+  l.type_branche === "service" && !l.kit_description && l.kit_ratio_service == null;
 
-/** Les lignes de kit empêchent le calcul exact des totaux : la modification est alors refusée (à faire depuis le devis). */
-export const factureAvecKit = (lignes: Pick<LigneFacturePourBaisse, "kit_description">[]) => lignes.some(l => !!l.kit_description);
+/** Vrai si un kit est présent dont la part service est INCONNUE : le calcul exact est alors impossible (à faire depuis le devis).
+ *  Un kit dont on connaît la part service (kit_ratio_service) n'empêche plus de baisser la main-d'œuvre : il reste lui-même intouché. */
+export const factureAvecKit = (lignes: Pick<LigneFacturePourBaisse, "kit_description" | "kit_ratio_service">[]) =>
+  lignes.some(l => !!l.kit_description && l.kit_ratio_service == null);
 
 export interface ResultatBaisse {
   ok: boolean;
@@ -50,7 +54,12 @@ export function calculerBaisseService(facture: FacturePourBaisse, lignes: LigneF
     baisseBrute += (l.quantite - n) * l.prix_unitaire;
   }
   if (modifs.length === 0) return vide("Aucune quantité n'a été diminuée.");
-  const serviceBrut = lignes.filter(l => l.type_branche === "service").reduce((a, l) => a + l.prix_unitaire * l.quantite, 0);
+  // Service brut du devis : lignes de service + part service des kits (même règle que le calcul des totaux du devis).
+  const serviceBrut = lignes.reduce((a, l) => {
+    const total = l.prix_unitaire * l.quantite;
+    if (l.kit_ratio_service != null) return a + total * l.kit_ratio_service;
+    return l.type_branche === "service" ? a + total : a;
+  }, 0);
   const ratio = serviceBrut > 0 ? facture.total_service / serviceBrut : 1;
   const totalService = Math.max(0, arrondi2(facture.total_service - baisseBrute * ratio));
   const base = arrondi2(totalService + facture.total_materiau);

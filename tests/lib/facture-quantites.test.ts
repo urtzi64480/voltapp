@@ -39,3 +39,21 @@ describe("baisse des quantités de service sur une facture", () => {
     expect(r.totalService).toBe(96.25);
   });
 });
+
+describe("factures avec kits", () => {
+  const kit = { id: "k", nom: "Kit prise", quantite: 2, prix_unitaire: 50, type_branche: "service", unite: "u", kit_description: "kit", kit_ratio_service: 0.4 };
+  it("un kit à part service connue n'est pas modifiable mais ne bloque plus la main-d'œuvre", () => {
+    // service = 4×55 + 2×50×0,4 = 260 ; matériaux = 2×50×0,6 = 60
+    const r = calculerBaisseService({ total_service: 260, total_materiau: 60 }, [mo, kit], { mo: 3 });
+    expect(r.ok).toBe(true);
+    expect(r.totalService).toBe(205);
+    expect(r.totalTtc).toBe(265);
+  });
+  it("kit sans part service connue : refus", () => {
+    expect(calculerBaisseService({ total_service: 260, total_materiau: 60 }, [mo, { ...kit, kit_ratio_service: null }], { mo: 3 }).ok).toBe(false);
+  });
+  it("la remise du devis reste proportionnelle avec un kit (net 234 pour 260 brut)", () => {
+    const r = calculerBaisseService({ total_service: 234, total_materiau: 60 }, [mo, kit], { mo: 3 });
+    expect(r.totalService).toBe(184.5);   // 234 − 55 × 0,9
+  });
+});
