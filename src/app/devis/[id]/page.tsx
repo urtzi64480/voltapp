@@ -886,9 +886,9 @@ export default function DevisDetailPage({ params }: { params: { id: string } }) 
         const sujet = encodeURIComponent(`Votre devis signé ${devis.numero}`);
         const corps = encodeURIComponent(`Bonjour ${prenom},\n\nVeuillez trouver ci-dessous le lien vers votre devis signé ${devis.numero} d'un montant de ${devis.total_ttc.toFixed(2).replace(".", ",")} €.\n\n👉 Télécharger le devis : ${pdfUrl}\n\nCordialement`);
         window.open(`mailto:${email}?subject=${sujet}&body=${corps}`);
-        window.location.href = `/factures/${f.id}`;
+        window.location.href = `/factures/${f.id}?ajuster=1`;   // la facture s'ouvre sur la proposition « Facturer moins que prévu »
       } catch {
-        window.location.href = `/factures/${f.id}`;
+        window.location.href = `/factures/${f.id}?ajuster=1`;   // la facture s'ouvre sur la proposition « Facturer moins que prévu »
       }
     } finally {
       setConvertingFacture(false);

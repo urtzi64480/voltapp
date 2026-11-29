@@ -82,6 +82,16 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
       supabase.auth.getSession().then(async ({ data: { session } }) => session ? await supabase.from("profil").select("*").eq("id", session.user.id).maybeSingle() : { data: null }),
     ]).then(([{ data: f }, { data: ap }, { data: ac }, { data: pr }]) => {
       setFacture(f as any);
+      // Arrivée depuis la création de la facture (?ajuster=1) : on propose tout de suite de facturer moins que prévu.
+      try {
+        const url = new URL(window.location.href);
+        if (url.searchParams.get("ajuster") === "1") {
+          url.searchParams.delete("ajuster");
+          window.history.replaceState(null, "", url.pathname + url.search);   // un rechargement ne rouvre pas la fenêtre
+          const lg = ((f as any)?.lignes ?? []) as LigneFacturePourBaisse[];
+          if ((f as any)?.statut === "a_envoyer" && lg.some(ligneServiceModifiable) && !factureAvecKit(lg)) setBaisse({ etape: "saisie", saisies: {} });
+        }
+      } catch { /* adresse illisible : la proposition reste disponible dans le bloc « Quantités de service » */ }
       if ((f as any)?.remise_facture_type && ((f as any).remise_facture_valeur ?? 0) > 0) {
         setRemiseType((f as any).remise_facture_type);
         setRemiseValeur(String((f as any).remise_facture_valeur));
@@ -400,7 +410,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
                 {baisse.etape === "saisie" ? (
                   <>
                     <h3 className="font-semibold text-ink-900 text-lg mb-1">Facturer moins que prévu</h3>
-                    <p className="text-sm text-ink-500 mb-4">Main-d&apos;œuvre et services uniquement, et seulement à la baisse. Les matériaux ne changent pas.</p>
+                    <p className="text-sm text-ink-500 mb-4">Change les quantités à la baisse (ex. 4 h → 3 h), ou garde la facture identique au devis. Main-d&apos;œuvre et services uniquement : les matériaux ne changent pas.</p>
                     <div className="space-y-3 mb-4">
                       {modifiables.map(l => (
                         <div key={l.id}>
@@ -419,7 +429,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
                     )}
                     {erreur && <p className="text-sm text-red-600 mb-3" role="alert">{erreur}</p>}
                     <div className="flex gap-3">
-                      <button onClick={() => setBaisse(null)} className="btn-ghost flex-1 justify-center">Annuler</button>
+                      <button onClick={() => setBaisse(null)} className="btn-ghost flex-1 justify-center">Garder comme le devis</button>
                       <button onClick={() => setBaisse(b => b ? { ...b, etape: "confirmation" } : b)} disabled={!res.ok || sousAcomptes} className="btn-volt flex-1 justify-center disabled:opacity-50">Continuer</button>
                     </div>
                   </>
