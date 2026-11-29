@@ -79,7 +79,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
       supabase.from("factures").select("*, client:clients(*), lignes:facture_lignes(*)").eq("id", id).single()
         .then(async (res) => {
           // Les lignes de facture ne gardent pas la part service des kits : on la relit sur le devis d'origine.
-          // (échec silencieux : sans cette info, un kit reste simplement non modifiable)
+          // (si la lecture échoue : les lignes sont marquées « kit inconnu » et restent non modifiables)
           const f = res.data as any;
           if (f?.devis_id && Array.isArray(f.lignes) && f.lignes.length > 0) {
             try {
@@ -90,7 +90,10 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
                 if (d.kit_ratio_service != null) ratios.set(cle(d.nom, d.quantite, d.prix_unitaire), Number(d.kit_ratio_service));
               }
               if (ratios.size > 0) f.lignes = f.lignes.map((l: any) => { const r = ratios.get(cle(l.nom, l.quantite, l.prix_unitaire)); return r !== undefined ? { ...l, kit_ratio_service: r } : l; });
-            } catch { /* ignoré */ }
+            } catch {
+              // Devis d'origine illisible : on ne sait pas quelles lignes sont des kits → aucune n'est modifiable (jamais de total faux).
+              f.lignes = f.lignes.map((l: any) => ({ ...l, kit_inconnu: true }));
+            }
           }
           return res;
         }),
@@ -664,7 +667,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
             {!lignes.some(ligneServiceModifiable) ? (
               <p className="text-xs text-ink-400">Aucune ligne de main-d&apos;œuvre ou de service à diminuer sur cette facture (les matériaux et les kits ne changent pas).</p>
             ) : factureAvecKit(lignes as any[]) ? (
-              <p className="text-xs text-ink-400">Cette facture contient un kit dont la part service est inconnue : pour facturer moins de main-d&apos;œuvre, modifie le devis.</p>
+              <p className="text-xs text-ink-400">Le devis d&apos;origine n&apos;a pas pu être relu pour vérifier les kits : recharge la page, ou modifie le devis.</p>
             ) : (
               <>
                 <p className="text-xs text-ink-400 mb-3">Facturer moins d&apos;heures ou de prestations que prévu au devis (ex. 4 h prévues, 3 h faites). Uniquement à la baisse, avant l&apos;envoi.</p>
