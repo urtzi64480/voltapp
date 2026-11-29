@@ -10,6 +10,7 @@ import LigneImage from "@/components/devis/LigneImage";
 import { supprimerAvecDependances } from "@/lib/suppression";
 import { grouperParPoste, totalItems, trierParOrdre } from "@/lib/postes";
 import { calculerRemiseFacture, libelleRemiseFacture, montantRemiseFacture, motifRemiseFacture, MOTIF_REMISE_MAX, nettoyerMotifRemise, totalAvantRemiseFacture, type TypeRemiseFacture } from "@/lib/remise-facture";
+import { calculerBaisseService, factureAvecKit, ligneServiceModifiable, type LigneFacturePourBaisse } from "@/lib/facture-quantites";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, CheckCircle, Clock, Trash2, Plus, Save, X, AlertTriangle, Mail, FileCode, ShieldCheck } from "lucide-react";
@@ -61,6 +62,9 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
   const [remiseValeur, setRemiseValeur] = useState("");
   const [remiseMotif, setRemiseMotif] = useState("");
   const [savingRemise, setSavingRemise] = useState(false);
+  // Baisse des quantités de service (ex. 4 h prévues, 3 h facturées) : saisie, puis confirmation.
+  const [baisse, setBaisse] = useState<{ etape: "saisie" | "confirmation"; saisies: Record<string, string> } | null>(null);
+  const [savingBaisse, setSavingBaisse] = useState(false);
 
   useEffect(() => {
     supabase.from("factures").select("devis_id").eq("id", id).single()
@@ -135,6 +139,48 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
     setFacture(f => f ? { ...f, ...maj } : f);
     if (montant === 0) { setRemiseValeur(""); setRemiseMotif(""); }
     else { setRemiseValeur(String(valeurRetenue)); setRemiseMotif(nettoyerMotifRemise(remiseMotif)); }
+  }
+
+  async function enregistrerBaisse() {
+    if (!facture || !baisse || savingBaisse) return;
+    const toutes = (facture.lignes ?? []) as unknown as LigneFacturePourBaisse[];
+    const saisies: Record<string, number> = {};
+    for (const l of toutes.filter(ligneServiceModifiable)) {
+      const v = parseFloat((baisse.saisies[l.id] ?? "").replace(",", "."));
+      if (Number.isFinite(v)) saisies[l.id] = v;
+    }
+    const res = calculerBaisseService(facture, toutes, saisies);
+    if (!res.ok) { alert(res.erreur ?? "Modification impossible."); return; }
+    if (res.totalTtc < totalAcomptes - 0.01) {
+      alert(`Le nouveau total (${fmt(res.totalTtc)}) serait inférieur aux acomptes déjà versés (${fmt(totalAcomptes)}). Supprime ou réduis d'abord un acompte.`);
+      return;
+    }
+    setSavingBaisse(true);
+    const faites: { id: string; ancienne: number }[] = [];
+    const annuler = async () => { for (const f of faites) await supabase.from("facture_lignes").update({ quantite: f.ancienne }).eq("id", f.id); };
+    try {
+      // Revérifie que la facture est toujours « à envoyer » (modifiée depuis un autre onglet, par exemple).
+      const { data: etat, error: errEtat } = await supabase.from("factures").select("statut").eq("id", id).single();
+      if (echecSupabase(errEtat, "Vérification de la facture")) return;
+      if ((etat as { statut?: string } | null)?.statut !== "a_envoyer") { alert("Cette facture n'est plus « à envoyer » : ses quantités ne peuvent plus être modifiées."); return; }
+      for (const l of res.lignes) {
+        const { error } = await supabase.from("facture_lignes").update({ quantite: l.nouvelle }).eq("id", l.id);
+        if (echecSupabase(error, `Modification de « ${l.nom} »`)) { await annuler(); return; }
+        faites.push({ id: l.id, ancienne: l.ancienne });
+      }
+      const maj = {
+        total_service: res.totalService, total_ttc: res.totalTtc,
+        remise_facture_type: res.remise.montant > 0 ? res.remise.type : null,
+        remise_facture_valeur: res.remise.montant > 0 ? res.remise.valeur : 0,
+        remise_facture_montant: res.remise.montant,
+        ...(res.remise.montant > 0 ? {} : { remise_facture_motif: null }),
+      };
+      const { data, error } = await supabase.from("factures").update(maj).eq("id", id).eq("statut", "a_envoyer").select("id");
+      if (echecSupabase(error, "Enregistrement des nouveaux totaux") || !data || data.length === 0) { await annuler(); return; }
+      setFacture(f => f ? { ...f, ...maj, lignes: (f.lignes ?? []).map(l => { const m = res.lignes.find(x => x.id === (l as unknown as { id: string }).id); return m ? { ...l, quantite: m.nouvelle } : l; }) } as Facture : f);
+      if (res.remise.montant > 0) setRemiseValeur(String(res.remise.valeur)); else { setRemiseValeur(""); setRemiseMotif(""); }
+      setBaisse(null);
+    } finally { setSavingBaisse(false); }
   }
 
   async function saveApporteur() {
@@ -340,6 +386,65 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
     <Shell>
       <div className="p-4 md:p-8 max-w-3xl mx-auto">
 
+        {baisse && (() => {
+          const toutes = (facture.lignes ?? []) as unknown as LigneFacturePourBaisse[];
+          const modifiables = trierParOrdre(toutes as any[]).filter(ligneServiceModifiable) as unknown as LigneFacturePourBaisse[];
+          const saisies: Record<string, number> = {};
+          modifiables.forEach(l => { const v = parseFloat((baisse.saisies[l.id] ?? "").replace(",", ".")); if (Number.isFinite(v)) saisies[l.id] = v; });
+          const res = calculerBaisseService(facture, toutes, saisies);
+          const sousAcomptes = res.ok && res.totalTtc < totalAcomptes - 0.01;
+          const erreur = !res.ok ? (Object.keys(saisies).length > 0 && modifiables.some(l => saisies[l.id] !== undefined && saisies[l.id] !== l.quantite) ? res.erreur : null) : sousAcomptes ? `Le nouveau total serait inférieur aux acomptes déjà versés (${fmt(totalAcomptes)}).` : null;
+          return (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Modifier les quantités de service">
+              <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+                {baisse.etape === "saisie" ? (
+                  <>
+                    <h3 className="font-semibold text-ink-900 text-lg mb-1">Facturer moins que prévu</h3>
+                    <p className="text-sm text-ink-500 mb-4">Main-d&apos;œuvre et services uniquement, et seulement à la baisse. Les matériaux ne changent pas.</p>
+                    <div className="space-y-3 mb-4">
+                      {modifiables.map(l => (
+                        <div key={l.id}>
+                          <label className="label" htmlFor={`q-${l.id}`}>{l.nom} <span className="text-ink-400 font-normal">· {fmt(l.prix_unitaire)} / {l.unite || "unité"} · prévu : {l.quantite}</span></label>
+                          <input id={`q-${l.id}`} type="number" inputMode="decimal" className="input" min="0.01" max={l.quantite} step="any"
+                            value={baisse.saisies[l.id] ?? String(l.quantite)}
+                            onChange={e => setBaisse(b => b ? { ...b, saisies: { ...b.saisies, [l.id]: e.target.value } } : b)} />
+                        </div>
+                      ))}
+                    </div>
+                    {res.ok && !sousAcomptes && (
+                      <div className="rounded-xl bg-ink-50 px-3 py-2.5 text-sm mb-3 flex justify-between">
+                        <span className="text-ink-500">Nouveau total TTC</span>
+                        <span><span className="text-ink-400 line-through mr-2">{fmt(facture.total_ttc)}</span><strong>{fmt(res.totalTtc)}</strong></span>
+                      </div>
+                    )}
+                    {erreur && <p className="text-sm text-red-600 mb-3" role="alert">{erreur}</p>}
+                    <div className="flex gap-3">
+                      <button onClick={() => setBaisse(null)} className="btn-ghost flex-1 justify-center">Annuler</button>
+                      <button onClick={() => setBaisse(b => b ? { ...b, etape: "confirmation" } : b)} disabled={!res.ok || sousAcomptes} className="btn-volt flex-1 justify-center disabled:opacity-50">Continuer</button>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <h3 className="font-semibold text-ink-900 text-lg mb-2">Confirmer la modification ?</h3>
+                    <ul className="text-sm text-ink-700 space-y-1 mb-3">
+                      {res.lignes.map(l => <li key={l.id}><strong>{l.nom}</strong> : {l.ancienne} → <strong>{l.nouvelle}</strong> {l.unite}</li>)}
+                    </ul>
+                    <div className="rounded-xl bg-ink-50 px-3 py-2.5 text-sm mb-3 space-y-1">
+                      <div className="flex justify-between"><span className="text-ink-500">Service</span><span>{fmt(facture.total_service)} → <strong>{fmt(res.totalService)}</strong></span></div>
+                      <div className="flex justify-between"><span className="text-ink-500">Total TTC</span><span>{fmt(facture.total_ttc)} → <strong>{fmt(res.totalTtc)}</strong></span></div>
+                    </div>
+                    <p className="text-xs text-ink-500 mb-4">Les quantités ne pourront plus être remontées depuis la facture (uniquement diminuées). Le devis d&apos;origine n&apos;est pas modifié.</p>
+                    <div className="flex gap-3">
+                      <button onClick={() => setBaisse(b => b ? { ...b, etape: "saisie" } : b)} disabled={savingBaisse} className="btn-ghost flex-1 justify-center">Retour</button>
+                      <button onClick={() => void enregistrerBaisse()} disabled={savingBaisse || !res.ok || sousAcomptes} className="btn-volt flex-1 justify-center disabled:opacity-50">{savingBaisse ? "Enregistrement…" : "Confirmer"}</button>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          );
+        })()}
+
         {confirmDelete && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
             <div className="bg-white rounded-2xl p-6 max-w-sm w-full shadow-2xl">
@@ -516,6 +621,20 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
           </div>
           <p className="text-xs text-ink-300 mt-3">{profil?.mention_tva || "TVA non applicable — Art. 293 B du CGI"}</p>
         </div>
+
+        {facture.statut === "a_envoyer" && lignes.some(ligneServiceModifiable) && (
+          <div className="card card-inner mb-4">
+            <p className="font-semibold text-ink-900 text-sm mb-1">Quantités de service</p>
+            {factureAvecKit(lignes as any[]) ? (
+              <p className="text-xs text-ink-400">Cette facture contient un kit : pour facturer moins de main-d&apos;œuvre, modifie le devis.</p>
+            ) : (
+              <>
+                <p className="text-xs text-ink-400 mb-3">Facturer moins d&apos;heures ou de prestations que prévu au devis (ex. 4 h prévues, 3 h faites). Uniquement à la baisse, avant l&apos;envoi.</p>
+                <button onClick={() => setBaisse({ etape: "saisie", saisies: {} })} className="btn-ghost text-sm">Facturer moins que prévu</button>
+              </>
+            )}
+          </div>
+        )}
 
         {facture.statut === "a_envoyer" && (
           <div className="card card-inner mb-4">
