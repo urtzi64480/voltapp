@@ -405,8 +405,8 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
           const sousAcomptes = res.ok && res.totalTtc < totalAcomptes - 0.01;
           const erreur = !res.ok ? (Object.keys(saisies).length > 0 && modifiables.some(l => saisies[l.id] !== undefined && saisies[l.id] !== l.quantite) ? res.erreur : null) : sousAcomptes ? `Le nouveau total serait inférieur aux acomptes déjà versés (${fmt(totalAcomptes)}).` : null;
           return (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-label="Modifier les quantités de service">
-              <div className="bg-white rounded-2xl p-6 max-w-md w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4 overscroll-contain" role="dialog" aria-modal="true" aria-label="Modifier les quantités de service">
+              <div className="bg-white rounded-2xl p-4 sm:p-6 max-w-md w-full shadow-2xl max-h-[88vh] max-h-[88dvh] overflow-y-auto overscroll-contain">
                 {baisse.etape === "saisie" ? (
                   <>
                     <h3 className="font-semibold text-ink-900 text-lg mb-1">Facturer moins que prévu</h3>
@@ -415,7 +415,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
                       {modifiables.map(l => (
                         <div key={l.id}>
                           <label className="label" htmlFor={`q-${l.id}`}>{l.nom} <span className="text-ink-400 font-normal">· {fmt(l.prix_unitaire)} / {l.unite || "unité"} · prévu : {l.quantite}</span></label>
-                          <input id={`q-${l.id}`} type="number" inputMode="decimal" className="input" min="0.01" max={l.quantite} step="any"
+                          <input id={`q-${l.id}`} type="number" inputMode="decimal" className="input !text-base sm:!text-sm" onFocus={e => e.currentTarget.select()} min="0.01" max={l.quantite} step="any"
                             value={baisse.saisies[l.id] ?? String(l.quantite)}
                             onChange={e => setBaisse(b => b ? { ...b, saisies: { ...b.saisies, [l.id]: e.target.value } } : b)} />
                         </div>
@@ -428,7 +428,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
                       </div>
                     )}
                     {erreur && <p className="text-sm text-red-600 mb-3" role="alert">{erreur}</p>}
-                    <div className="flex gap-3">
+                    <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3">
                       <button onClick={() => setBaisse(null)} className="btn-ghost flex-1 justify-center">Garder comme le devis</button>
                       <button onClick={() => setBaisse(b => b ? { ...b, etape: "confirmation" } : b)} disabled={!res.ok || sousAcomptes} className="btn-volt flex-1 justify-center disabled:opacity-50">Continuer</button>
                     </div>
@@ -444,7 +444,7 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
                       <div className="flex justify-between"><span className="text-ink-500">Total TTC</span><span>{fmt(facture.total_ttc)} → <strong>{fmt(res.totalTtc)}</strong></span></div>
                     </div>
                     <p className="text-xs text-ink-500 mb-4">Les quantités ne pourront plus être remontées depuis la facture (uniquement diminuées). Le devis d&apos;origine n&apos;est pas modifié.</p>
-                    <div className="flex gap-3">
+                    <div className="flex flex-col-reverse sm:flex-row gap-2 sm:gap-3">
                       <button onClick={() => setBaisse(b => b ? { ...b, etape: "saisie" } : b)} disabled={savingBaisse} className="btn-ghost flex-1 justify-center">Retour</button>
                       <button onClick={() => void enregistrerBaisse()} disabled={savingBaisse || !res.ok || sousAcomptes} className="btn-volt flex-1 justify-center disabled:opacity-50">{savingBaisse ? "Enregistrement…" : "Confirmer"}</button>
                     </div>
