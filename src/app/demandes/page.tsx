@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { fondModal } from "@/lib/fond-modal";
 import ChampDicte from "@/components/ChampDicte";
+import { ZoomImage, VisionneusePhotos } from "@/components/ZoomPhoto";
 
 interface Demande {
   id: string;
@@ -69,7 +70,7 @@ function PhotoGrid({ photos, onAdd, onRemove, uploading }: {
             className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 z-10">
             <X size={20} />
           </button>
-          <img src={getUrl(lightbox)} alt="" className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg" onClick={e => e.stopPropagation()} />
+          <ZoomImage src={getUrl(lightbox)} className="absolute inset-0" />
         </div>
       )}
       <div className="flex items-center justify-between mb-2">
@@ -144,6 +145,7 @@ export default function DemandesPage() {
   const [clients, setClients] = useState<Client[]>([]);
   const [loading, setLoading] = useState(true);
   const [selected, setSelected] = useState<Demande | null>(null);
+  const [photoZoom, setPhotoZoom] = useState<number | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -408,17 +410,22 @@ export default function DemandesPage() {
                   {selected.photos.length > 0 ? (
                     <div className="grid grid-cols-3 gap-2">
                       {selected.photos.map((p, i) => (
-                        <div key={i} className="aspect-square">
+                        <button key={i} type="button" className="aspect-square" onClick={() => setPhotoZoom(i)} aria-label={`Agrandir la photo ${i + 1}`}>
                           <img
                             src={supabase.storage.from("intervention-photos").getPublicUrl(p).data.publicUrl}
                             alt={`Photo ${i + 1}`}
-                            className="w-full h-full object-cover rounded-lg"
+                            className="w-full h-full object-cover rounded-lg hover:opacity-85 transition-opacity"
                           />
-                        </div>
+                        </button>
                       ))}
                     </div>
                   ) : (
                     <p className="text-sm text-ink-400 italic">Aucune photo</p>
+                  )}
+                  {photoZoom !== null && (
+                    <VisionneusePhotos
+                      urls={selected.photos.map(p => supabase.storage.from("intervention-photos").getPublicUrl(p).data.publicUrl)}
+                      depart={photoZoom} onClose={() => setPhotoZoom(null)} />
                   )}
                 </div>
 

@@ -11,6 +11,7 @@ import Link from "next/link";
 import { cn, echecSupabase } from "@/lib/utils";
 import { Intervention, Client, Devis, StatutIntervention } from "@/types";
 import Shell from "@/components/layout/Shell";
+import { ZoomImage } from "@/components/ZoomPhoto";
 import { fondModal } from "@/lib/fond-modal";
 
 const JOURS = ["Lun", "Mar", "Mer", "Jeu", "Ven", "Sam", "Dim"];
@@ -355,7 +356,7 @@ function InterventionDrawer({ intervention, onClose, onEdit, onDelete, onMarkTer
                   className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 z-10">
                   <X size={20} />
                 </button>
-                <img src={getUrl(lightbox)} alt="" className="max-w-[90vw] max-h-[90vh] object-contain rounded-lg" onClick={e => e.stopPropagation()} />
+                <ZoomImage src={getUrl(lightbox)} className="absolute inset-0" />
               </div>
             )}
             <div className="flex items-center justify-between mb-2">

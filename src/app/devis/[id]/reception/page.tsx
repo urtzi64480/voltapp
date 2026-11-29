@@ -17,6 +17,7 @@ import { useControles } from "@/lib/use-controles";
 import { attestationUtilisable, type InfosAssurance } from "@/lib/assurance";
 import { joindreAttestation } from "@/lib/attestation-pdf";
 import { BUCKET_DOCUMENTS_PRO } from "@/components/parametres/AssuranceDecennale";
+import { VisionneusePhotos } from "@/components/ZoomPhoto";
 import { genPDFDossierBlob, nomFichierDossier, type InfosDossier } from "@/lib/pdf-dossier";
 
 interface DevisRec {
@@ -50,6 +51,7 @@ function Reception({ devis }: { devis: DevisRec }) {
   const [reserves, setReserves] = useState("");
   const [legende, setLegende] = useState("");
   const [msg, setMsg] = useState<string | null>(null);
+  const [photoZoom, setPhotoZoom] = useState<number | null>(null);
   const [envoiPhoto, setEnvoiPhoto] = useState(false);
   const pad = useRef<SignaturePadRef>(null);
   const reception = controles?.reception;
@@ -135,16 +137,19 @@ function Reception({ devis }: { devis: DevisRec }) {
           </label>
           {photos.length > 0 && (
             <ul className="grid grid-cols-3 gap-2 mt-3">
-              {photos.map(p => (
+              {photos.map((p, idx) => (
                 <li key={p.url} className="relative">
-                  {/* eslint-disable-next-line @next/next/no-img-element */}
-                  <img src={p.url} alt={p.legende ?? "Photo du chantier"} className="w-full h-24 object-cover rounded-lg border border-ink-200" loading="lazy" />
+                  <button type="button" className="block w-full" onClick={() => setPhotoZoom(idx)} aria-label={`Agrandir la photo ${idx + 1}`}>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={p.url} alt={p.legende ?? "Photo du chantier"} className="w-full h-24 object-cover rounded-lg border border-ink-200" loading="lazy" />
+                  </button>
                   {p.legende && <p className="text-[10px] text-ink-500 truncate">{p.legende}</p>}
                   <button type="button" aria-label="Supprimer la photo" className="absolute top-1 right-1 bg-white/90 rounded-full p-1 text-ink-500 hover:text-red-600" onClick={() => agir({ action: "photo-", id: p.url })}><Trash2 size={12} /></button>
                 </li>
               ))}
             </ul>
           )}
+          {photoZoom !== null && <VisionneusePhotos urls={photos.map(p => p.url)} depart={photoZoom} onClose={() => setPhotoZoom(null)} />}
         </section>
 
         <section className="card card-inner">

@@ -9,6 +9,7 @@ import { useRouter } from "next/navigation";
 import { ArrowLeft, Phone, Mail, MapPin, Home, Key, FileText, Camera, X, Plus, Pencil, Save, Trash2, ChevronLeft, ChevronRight, Receipt, CalendarDays, Building2 } from "lucide-react";
 import TableauClientWidget from "@/components/tableau/TableauClientWidget";
 import { fondModal } from "@/lib/fond-modal";
+import { ZoomImage } from "@/components/ZoomPhoto";
 
 interface Palier {
   id: string; label: string; seuil_min: number; seuil_max: number | null;
@@ -259,7 +260,7 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
             <button onClick={() => setLightbox(null)} className="absolute top-4 right-4 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 z-10"><X size={20} /></button>
             <button onClick={e => { e.stopPropagation(); removePhoto(photos[lightbox]); }} className="absolute top-4 left-4 w-10 h-10 rounded-full bg-red-500/80 flex items-center justify-center text-white hover:bg-red-600 z-10"><Trash2 size={16} /></button>
             {photos.length > 1 && <button onClick={e => { e.stopPropagation(); prevPhoto(); }} className="absolute left-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 z-10"><ChevronLeft size={20} /></button>}
-            <img src={photos[lightbox]} alt="" className="max-w-full max-h-full object-contain rounded-lg select-none" style={{ maxWidth: "90vw", maxHeight: "90vh" }} onClick={e => e.stopPropagation()} />
+            <ZoomImage src={photos[lightbox]} className="absolute inset-0" />
             {photos.length > 1 && <button onClick={e => { e.stopPropagation(); nextPhoto(); }} className="absolute right-4 top-1/2 -translate-y-1/2 w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white hover:bg-white/20 z-10"><ChevronRight size={20} /></button>}
             <p className="absolute bottom-4 left-1/2 -translate-x-1/2 text-white/60 text-sm">{lightbox + 1} / {photos.length}</p>
           </div>

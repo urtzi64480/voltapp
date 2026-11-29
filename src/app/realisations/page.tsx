@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import Shell from "@/components/layout/Shell";
+import { VisionneusePhotos } from "@/components/ZoomPhoto";
 import { ImagePlus, Trash2, Loader2, Camera } from "lucide-react";
 
 interface RealisationPhoto {
@@ -17,6 +18,7 @@ export default function RealisationsPage() {
   const [photos, setPhotos] = useState<RealisationPhoto[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
+  const [zoom, setZoom] = useState<{ urls: string[]; i: number } | null>(null);
   const [chantierInput, setChantierInput] = useState("");
   // état local des descriptions en cours d'édition, indexé par id de photo —
   // évite de re-fetch/re-render toute la liste à chaque frappe
@@ -160,6 +162,7 @@ export default function RealisationsPage() {
 
   return (
     <Shell>
+      {zoom && <VisionneusePhotos urls={zoom.urls} depart={zoom.i} onClose={() => setZoom(null)} />}
       <div className="p-4 md:p-8 max-w-5xl mx-auto">
         <div className="mb-6">
           <h1 className="font-display text-3xl text-ink-900 flex items-center gap-2">
@@ -217,14 +220,17 @@ export default function RealisationsPage() {
               <div key={nom} className="card card-inner">
                 <p className="text-xs font-semibold text-ink-500 uppercase tracking-wide mb-3">{nom}</p>
                 <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                  {photosChantier.map((p) => (
+                  {photosChantier.map((p, idx) => (
                     <div key={p.id} className="relative group">
                       <div className="relative aspect-square">
-                        <img
-                          src={p.photo_url}
-                          alt="Réalisation"
-                          className="w-full h-full object-cover rounded-xl border border-ink-200"
-                        />
+                        <button type="button" className="block w-full h-full" aria-label={`Agrandir la photo ${idx + 1}`}
+                          onClick={() => setZoom({ urls: photosChantier.map(x => x.photo_url), i: idx })}>
+                          <img
+                            src={p.photo_url}
+                            alt="Réalisation"
+                            className="w-full h-full object-cover rounded-xl border border-ink-200"
+                          />
+                        </button>
                         <button
                           onClick={() => handleDelete(p.id, p.photo_url)}
                           className="absolute top-1.5 right-1.5 w-7 h-7 rounded-full bg-red-600 text-white flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"

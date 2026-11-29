@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState } from "react";
 import Shell from "@/components/layout/Shell";
+import { VisionneusePhotos } from "@/components/ZoomPhoto";
 import { supabase } from "@/lib/supabase";
 import { DemandeClient, StatutDemande } from "@/types";
 import {
@@ -10,7 +11,6 @@ import {
 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { cn, echecSupabase } from "@/lib/utils";
-import { fondModal } from "@/lib/fond-modal";
 
 const STATUT_LABEL: Record<StatutDemande, string> = {
   nouveau: "Nouveau",
@@ -24,26 +24,8 @@ const STATUT_COLOR: Record<StatutDemande, string> = {
   converti: "bg-green-100 text-green-700",
 };
 
-function PhotoModal({ urls, onClose }: { urls: string[]; onClose: () => void }) {
-  const [idx, setIdx] = useState(0);
-  return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" {...fondModal(onClose)}>
-      <div className="relative max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute -top-10 right-0 text-white/70 hover:text-white">
-          <X size={24} />
-        </button>
-        <img src={urls[idx]} alt="" className="w-full rounded-xl object-contain max-h-[70vh]" />
-        {urls.length > 1 && (
-          <div className="flex justify-center gap-2 mt-3">
-            {urls.map((_, i) => (
-              <button key={i} onClick={() => setIdx(i)}
-                className={`w-2 h-2 rounded-full transition-colors ${i === idx ? "bg-volt-500" : "bg-white/40"}`} />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+function PhotoModal({ urls, depart = 0, onClose }: { urls: string[]; depart?: number; onClose: () => void }) {
+  return <VisionneusePhotos urls={urls} depart={depart} onClose={onClose} />;
 }
 
 function ConfirmDelete({ onConfirm, onCancel, loading }: {
@@ -75,7 +57,7 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
   const [loading, setLoading] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [photoModal, setPhotoModal] = useState(false);
+  const [photoModal, setPhotoModal] = useState<number | null>(null);
   const router = useRouter();
 
   const marquerVu = async () => {
@@ -241,12 +223,12 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
                 </div>
                 <div className="flex gap-2 flex-wrap">
                   {demande.photos.map((url, i) => (
-                    <button key={i} onClick={() => setPhotoModal(true)}>
+                    <button key={i} onClick={() => setPhotoModal(i)} aria-label={`Agrandir la photo ${i + 1}`}>
                       <img src={url} alt="" className="w-16 h-16 object-cover rounded-lg border border-ink-200 hover:opacity-80 transition-opacity" />
                     </button>
                   ))}
                 </div>
-                {photoModal && <PhotoModal urls={demande.photos} onClose={() => setPhotoModal(false)} />}
+                {photoModal !== null && <PhotoModal urls={demande.photos} depart={photoModal} onClose={() => setPhotoModal(null)} />}
               </div>
             )}
 

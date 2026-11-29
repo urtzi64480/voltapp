@@ -3,29 +3,11 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase";
 import { CalendarCheck, Phone, Mail, MapPin, Clock, MessageSquare, Trash2, X } from "lucide-react";
 import Shell from "@/components/layout/Shell";
-import { fondModal } from "@/lib/fond-modal";
+import { VisionneusePhotos } from "@/components/ZoomPhoto";
 import { echecSupabase } from "@/lib/utils";
 
-function PhotoModal({ urls, onClose }: { urls: string[]; onClose: () => void }) {
-  const [idx, setIdx] = useState(0);
-  return (
-    <div className="fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4" {...fondModal(onClose)}>
-      <div className="relative max-w-lg w-full" onClick={(e) => e.stopPropagation()}>
-        <button onClick={onClose} className="absolute -top-10 right-0 text-white/70 hover:text-white">
-          <X size={24} />
-        </button>
-        <img src={urls[idx]} alt="" className="w-full rounded-xl object-contain max-h-[70vh]" />
-        {urls.length > 1 && (
-          <div className="flex justify-center gap-2 mt-3">
-            {urls.map((_, i) => (
-              <button key={i} onClick={() => setIdx(i)}
-                className={`w-2 h-2 rounded-full transition-colors ${i === idx ? "bg-volt-500" : "bg-white/40"}`} />
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
-  );
+function PhotoModal({ urls, depart = 0, onClose }: { urls: string[]; depart?: number; onClose: () => void }) {
+  return <VisionneusePhotos urls={urls} depart={depart} onClose={onClose} />;
 }
 
 interface Rdv {
@@ -144,7 +126,7 @@ export default function RdvPage() {
   };
 
   const RdvCard = ({ rdv }: { rdv: Rdv }) => {
-    const [photoModal, setPhotoModal] = useState(false);
+    const [photoModal, setPhotoModal] = useState<number | null>(null);
     return (
     <div className="bg-white rounded-2xl border border-ink-100 p-4 space-y-3 shadow-sm">
       <div className="flex items-start justify-between gap-3">
@@ -193,7 +175,7 @@ export default function RdvPage() {
       {rdv.photos && rdv.photos.length > 0 && (
         <div className="flex flex-wrap gap-2">
           {rdv.photos.map((url, i) => (
-            <button key={i} onClick={() => setPhotoModal(true)} className="block shrink-0">
+            <button key={i} onClick={() => setPhotoModal(i)} className="block shrink-0" aria-label={`Agrandir la photo ${i + 1}`}>
               <img
                 src={url}
                 alt=""
@@ -201,7 +183,7 @@ export default function RdvPage() {
               />
             </button>
           ))}
-          {photoModal && <PhotoModal urls={rdv.photos} onClose={() => setPhotoModal(false)} />}
+          {photoModal !== null && <PhotoModal urls={rdv.photos} depart={photoModal} onClose={() => setPhotoModal(null)} />}
         </div>
       )}
 

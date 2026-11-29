@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { fondModal } from "@/lib/fond-modal";
+import { ZoomImage } from "@/components/ZoomPhoto";
 
 interface Photo {
   id: string;
@@ -56,12 +57,7 @@ export default function GalleryLightbox({ photos }: { photos: Photo[] }) {
           >
             <X size={20} />
           </button>
-          <img
-            src={photos[openIndex].photo_url}
-            alt="Réalisation Elektron"
-            onClick={(e) => e.stopPropagation()}
-            className="max-h-[85vh] max-w-full rounded-lg object-contain"
-          />
+          <ZoomImage src={photos[openIndex].photo_url} alt="Réalisation Elektron" className="w-full max-w-5xl h-[80vh]" />
           {photos[openIndex].description && (
             <p
               onClick={(e) => e.stopPropagation()}

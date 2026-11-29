@@ -8,6 +8,7 @@ import { X, Camera, Trash2, MapPin, ChevronLeft, ChevronRight, Loader2 } from "l
 import type { PhotoChantier} from "@/lib/maison-types";
 import type { MurProche } from "@/lib/photos-chantier";
 import { fondModal } from "@/lib/fond-modal";
+import { ZoomImage } from "@/components/ZoomPhoto";
 
 interface Props {
   titre: string;
@@ -69,7 +70,7 @@ export default function PhotosChantier(p: Props) {
             <div className="flex flex-col gap-2">
               <div className="relative bg-ink-900 rounded-lg overflow-hidden flex items-center justify-center" style={{ minHeight: 240 }}>
                 {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={p.url(courante.chemin)} alt={courante.legende || "Photo de chantier"} className="max-h-[56vh] w-auto object-contain" />
+                <ZoomImage src={p.url(courante.chemin)} alt={courante.legende || "Photo de chantier"} className="w-full h-[56vh]" />
                 {p.photos.length > 1 && (<>
                   <button className="absolute left-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full p-1.5" aria-label="Précédente" onClick={() => setIdx(((idx as number) - 1 + p.photos.length) % p.photos.length)}><ChevronLeft size={18} /></button>
                   <button className="absolute right-2 top-1/2 -translate-y-1/2 bg-white/80 rounded-full p-1.5" aria-label="Suivante" onClick={() => setIdx(((idx as number) + 1) % p.photos.length)}><ChevronRight size={18} /></button>
