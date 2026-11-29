@@ -5,6 +5,8 @@ import { parisDateTime, parisYMD } from "@/lib/ics";
 import { listerCalendriers, chargerEvenements } from "@/lib/calendriers-publics";
 import { discoverCalendarUrl, createCalDAVEvent } from "@/lib/caldav";
 import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
+import { notifierProprietaire } from "@/lib/push-serveur";
+import { notifRdv } from "@/lib/push-evenements";
 
 const MATIN_START = 8, MATIN_END = 12;
 const APREM_START = 13, APREM_END = 17;
@@ -171,6 +173,9 @@ export async function POST(req: NextRequest) {
 
   // Le RDV a réellement été écrit dans le calendrier à ce stade : on consomme le quota.
   await recordAttempt(supabase, ip, "rdv");
+
+  // Notification immédiate sur l'iPhone / le PC de l'électricien (application installée + notifications activées).
+  await notifierProprietaire(userId, notifRdv(nom, date, periode, description));
 
   return NextResponse.json({ success: true });
 }

@@ -579,7 +579,7 @@ function DemandePageContent({ userId }: { userId: string }) {
             </div>
             <div className="flex-1">
               <p className="font-display text-lg text-ink-900">Demande de devis</p>
-              <p className="text-ink-500 text-sm mt-0.5">Décrivez votre projet, réponse sous 24h.</p>
+              <p className="text-ink-500 text-sm mt-0.5">Décrivez votre projet.</p>
             </div>
             <ChevronRight size={20} className="text-ink-300 shrink-0" />
           </button>
@@ -1049,7 +1049,7 @@ function DemandePageContent({ userId }: { userId: string }) {
                 </div>
 
                 <p className="text-center text-ink-300 text-xs">
-                  Devis gratuit · Réponse sous 24h · Sans engagement
+                  Devis gratuit · Sans engagement
                 </p>
               </div>
             )}

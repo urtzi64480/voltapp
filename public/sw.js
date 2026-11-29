@@ -58,15 +58,27 @@ self.addEventListener("fetch", (event) => {
   }
 });
 
-/* Notifications push (résumé du matin). Le contenu est un petit JSON { titre, corps, url } envoyé par /api/public/push-cron. */
+/* Notifications push : résumé du matin (/api/public/push-cron) et nouvelles demandes de devis / rendez-vous (envoi immédiat par le serveur).
+ * Le contenu est un petit JSON { titre, corps, url, tag?, badge? } ; `badge` = nombre d'éléments non lus, affiché sur l'icône de l'application. */
 self.addEventListener("push", (event) => {
   let d = {};
   try { d = event.data ? event.data.json() : {}; } catch (e) { d = {}; }
   const titre = typeof d.titre === "string" && d.titre ? d.titre : "VoltApp";
   const url = typeof d.url === "string" && d.url.startsWith("/") ? d.url : "/dashboard";
-  event.waitUntil(self.registration.showNotification(titre, {
-    body: typeof d.corps === "string" ? d.corps : "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url }, tag: "voltapp-resume",
-  }));
+  const tag = typeof d.tag === "string" && d.tag ? d.tag.slice(0, 80) : "voltapp-resume";
+  const majBadge = async () => {
+    try {
+      if (typeof d.badge === "number" && self.navigator && "setAppBadge" in self.navigator) {
+        if (d.badge > 0) await self.navigator.setAppBadge(d.badge); else await self.navigator.clearAppBadge();
+      }
+    } catch (e) { /* badge non géré par cet appareil : la notification s'affiche quand même */ }
+  };
+  event.waitUntil(Promise.all([
+    self.registration.showNotification(titre, {
+      body: typeof d.corps === "string" ? d.corps : "", icon: "/icon-192.png", badge: "/icon-192.png", data: { url }, tag, renotify: true,
+    }),
+    majBadge(),
+  ]));
 });
 
 self.addEventListener("notificationclick", (event) => {

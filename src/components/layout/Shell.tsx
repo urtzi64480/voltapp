@@ -170,6 +170,16 @@ export default function Shell({ children }: { children: React.ReactNode }) {
     loadPagePublique().catch(() => { /* colonne absente : menu complet */ });
   }, []);
 
+  // Pastille sur l'icône de l'application installée (iPhone, PC) = demandes de devis nouvelles + rendez-vous non consultés.
+  useEffect(() => {
+    const n = leadsNouveaux + rdvNouveaux;
+    const nav = navigator as Navigator & { setAppBadge?: (n?: number) => Promise<void>; clearAppBadge?: () => Promise<void> };
+    try {
+      if (n > 0) void nav.setAppBadge?.(n).catch(() => {});
+      else void nav.clearAppBadge?.().catch(() => {});
+    } catch { /* API non disponible sur ce navigateur */ }
+  }, [leadsNouveaux, rdvNouveaux]);
+
   useEffect(() => {
     const seuilDate = new Date();
     seuilDate.setDate(seuilDate.getDate() - 15);

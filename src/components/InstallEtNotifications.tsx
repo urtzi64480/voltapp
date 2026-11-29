@@ -51,7 +51,7 @@ export default function InstallEtNotifications() {
       const r = await fetch("/api/push/abonner", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sub.toJSON()) });
       const d = await r.json().catch(() => ({})) as { error?: string; tableAbsente?: boolean };
       if (!r.ok) { setMsg(d.tableAbsente ? "Il manque une table dans Supabase (migration 015) : voir le message de Claude." : (d.error ?? "Enregistrement impossible.")); return; }
-      setActif(true); setMsg("Notifications activées : résumé chaque matin vers 7 h-8 h.");
+      setActif(true); setMsg("Notifications activées : tu es prévenu à chaque nouvelle demande de devis ou de rendez-vous, même application fermée, et tu reçois le résumé du matin.");
     } catch (e) { setMsg(`Activation impossible : ${e instanceof Error ? e.message : "erreur"}`); } finally { setOccupe(false); }
   }
 
@@ -85,7 +85,7 @@ export default function InstallEtNotifications() {
           : <button type="button" className="btn-ghost" disabled={occupe} onClick={() => void activer()}><BellRing size={14} /> {occupe ? "…" : "Activer les notifications"}</button>}
       </div>
       {msg && <p className="text-xs text-ink-600 mt-2" role="status">{msg}</p>}
-      <p className="text-[11px] text-ink-400 mt-2">Chaque matin : interventions du jour, factures payées depuis la veille et factures en retard (rien n&apos;est envoyé s&apos;il n&apos;y a rien à signaler).</p>
+      <p className="text-[11px] text-ink-400 mt-2">Tout de suite : nouvelle demande de devis ou nouveau rendez-vous (avec une pastille sur l&apos;icône de l&apos;application). Chaque matin : interventions du jour, factures payées depuis la veille et factures en retard (rien n&apos;est envoyé s&apos;il n&apos;y a rien à signaler). À activer sur chaque appareil, une fois l&apos;application installée.</p>
     </div>
     </>
   );

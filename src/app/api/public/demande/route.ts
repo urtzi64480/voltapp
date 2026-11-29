@@ -2,6 +2,8 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
+import { notifierProprietaire } from "@/lib/push-serveur";
+import { notifDemandeDevis } from "@/lib/push-evenements";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Bornes des champs saisis par le visiteur (formulaire public, sans authentification)
@@ -103,6 +105,9 @@ export async function POST(req: NextRequest) {
 
   // Demande réellement enregistrée : on consomme le quota maintenant, pas avant.
   await recordAttempt(supabase, ip, "devis");
+
+  // Notification immédiate sur l'iPhone / le PC de l'électricien (application installée + notifications activées).
+  await notifierProprietaire(userId, notifDemandeDevis(nom, type_travaux, description));
 
   return NextResponse.json({ success: true });
 }
