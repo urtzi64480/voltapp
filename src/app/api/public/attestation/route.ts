@@ -28,14 +28,15 @@ const page = (message: string, status: number) => new NextResponse(
   { status, headers: { "content-type": "text/html; charset=utf-8", "cache-control": "no-store" } },
 );
 
-async function attestationDe(userId: string): Promise<{ chemin: string } | null> {
+async function attestationDe(userId: string): Promise<{ chemin: string; nom: string | null; depot: string | null } | null> {
   const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const { data, error } = await supabase.from("profil")
-    .select("assurance_assureur, assurance_debut, assurance_fin, assurance_fichier").eq("id", userId).maybeSingle();
+    .select("assurance_assureur, assurance_debut, assurance_fin, assurance_fichier, assurance_fichier_nom").eq("id", userId).maybeSingle();
   if (error || !data) return null;
   const a = data as InfosAssurance;
   if (!a.assurance_fichier || !attestationUtilisable(a)) return null;
-  return { chemin: a.assurance_fichier };
+  const ts = Number(/attestation-decennale-(\d{10,})\./.exec(a.assurance_fichier)?.[1]);
+  return { chemin: a.assurance_fichier, nom: a.assurance_fichier_nom ?? null, depot: Number.isFinite(ts) && ts > 0 ? new Date(ts).toISOString() : null };
 }
 
 export async function GET(req: NextRequest) {
@@ -45,7 +46,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const att = await attestationDe(userId);
-    if (verifier) return NextResponse.json({ disponible: !!att, version: att ? (att.chemin.split("/").pop() ?? "") : null }, { headers: SANS_CACHE });
+    if (verifier) return NextResponse.json({ disponible: !!att, version: att ? (att.chemin.split("/").pop() ?? "") : null, nom: att?.nom ?? null, depot: att?.depot ?? null }, { headers: SANS_CACHE });
     if (!att) return page("L'attestation n'est pas disponible en ligne pour le moment. Vous pouvez me la demander directement, je vous l'envoie avec plaisir.", 404);
 
     const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
@@ -58,7 +59,9 @@ export async function GET(req: NextRequest) {
       status: 200,
       headers: {
         "content-type": type.mime,
-        "content-disposition": `inline; filename="attestation-assurance.${type.ext}"`,
+        // Nom différent à chaque nouveau dépôt : un fichier téléchargé se distingue de l'ancien.
+        "content-disposition": `inline; filename="attestation-assurance-${(att.chemin.split("/").pop() ?? "").replace(/\D/g, "").slice(0, 13) || "x"}.${type.ext}"`,
+        "x-attestation-fichier": att.chemin.split("/").pop() ?? "",
         ...SANS_CACHE,
         "x-content-type-options": "nosniff",
       },

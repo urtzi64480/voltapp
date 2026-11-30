@@ -1,7 +1,7 @@
 "use client";
 // Paramètres → assurance décennale : mentions des devis / factures, dates de validité et dépôt de l'attestation (jointe à chaque dossier de fin de chantier).
 // Les champs texte et les dates passent par le bouton « Enregistrer » du profil ; le fichier est envoyé et enregistré tout de suite.
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle, ExternalLink, FileText, ShieldCheck, Trash2, Upload } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { cn } from "@/lib/utils";
@@ -15,6 +15,19 @@ export default function AssuranceDecennale({ profil, set }: { profil: InfosAssur
   const [envoi, setEnvoi] = useState(false);
   const [erreur, setErreur] = useState("");
   const entree = useRef<HTMLInputElement>(null);
+  // Ce que la page publique sert réellement aux clients (relu côté serveur à chaque changement de fichier) : preuve que le remplacement est bien pris en compte.
+  const [vueClient, setVueClient] = useState<{ uid: string; nom: string | null; depot: string | null; disponible: boolean } | null>(null);
+  useEffect(() => {
+    let vivant = true;
+    (async () => {
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+      const r = await fetch(`/api/public/attestation?userId=${session.user.id}&verifier=1&t=${Date.now()}`, { cache: "no-store" });
+      const j = await r.json().catch(() => null);
+      if (vivant && j) setVueClient({ uid: session.user.id, nom: j.nom ?? null, depot: j.depot ?? null, disponible: !!j.disponible });
+    })().catch(() => { /* affichage facultatif */ });
+    return () => { vivant = false; };
+  }, [profil.assurance_fichier, profil.assurance_fin, profil.assurance_debut]);
   const v = (k: keyof InfosAssurance) => String(profil[k] ?? "");
   const etat = etatAssurance(profil).etat;
   const alerte = alerteAssurance(profil);
@@ -118,6 +131,13 @@ export default function AssuranceDecennale({ profil, set }: { profil: InfosAssur
           )}
           <input ref={entree} type="file" accept="application/pdf,image/png,image/jpeg" className="hidden" onChange={deposer} />
           {erreur && <p className="text-xs text-red-600 mt-2" role="alert">{erreur}</p>}
+          {vueClient && (
+            <p className="text-xs text-ink-500 mt-2">
+              {vueClient.disponible
+                ? <>Visible par tes clients : <strong>{vueClient.nom || "attestation"}</strong>{vueClient.depot ? ` (déposée le ${new Date(vueClient.depot).toLocaleString("fr-FR", { dateStyle: "short", timeStyle: "short" })})` : ""} — <a className="underline" target="_blank" rel="noopener noreferrer" href={`/api/public/attestation?userId=${vueClient.uid}&t=${Date.now()}`}>ouvrir comme un client</a></>
+                : "Rien n'est visible par tes clients : dépose l'attestation et renseigne ses dates de validité (début et fin), puis enregistre."}
+            </p>
+          )}
         </div>
 
         {mention && (
