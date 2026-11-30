@@ -111,6 +111,7 @@ function DemandePageContent({ userId }: { userId: string }) {
   const [profilLoading, setProfilLoading] = useState(true);
   // Attestation d'assurance (décennale + RC pro) : QR code affiché seulement si une attestation valide est en ligne.
   const [qrAttestation, setQrAttestation] = useState<string | null>(null);
+  const [lienAttestation, setLienAttestation] = useState("");
 
   // Mode initial déduit du paramètre ?mode= (deep-link depuis /a-propos par ex.)
   // — sans ça les liens externes retombaient toujours sur l'écran de choix.
@@ -257,7 +258,9 @@ function DemandePageContent({ userId }: { userId: string }) {
       const j = await r.json().catch(() => null);
       if (!vivant || !j?.disponible) return;
       const Q = await import("qrcode");
-      const url = await Q.toDataURL(`${window.location.origin}/api/public/attestation?userId=${encodeURIComponent(userId)}`, { width: 480, margin: 1, errorCorrectionLevel: "M" });
+      const v = typeof j.version === "string" && j.version ? `&v=${encodeURIComponent(j.version)}` : "";   // change à chaque nouvelle attestation : aucune copie ancienne ne peut être réutilisée
+      setLienAttestation(`/api/public/attestation?userId=${encodeURIComponent(userId)}${v}`);
+      const url = await Q.toDataURL(`${window.location.origin}/api/public/attestation?userId=${encodeURIComponent(userId)}${v}`, { width: 480, margin: 1, errorCorrectionLevel: "M" });
       if (vivant) setQrAttestation(url);
     })().catch(() => { /* pas d'attestation en ligne ou réseau : le bloc reste simplement masqué */ });
     return () => { vivant = false; };
@@ -614,14 +617,14 @@ function DemandePageContent({ userId }: { userId: string }) {
 
           {qrAttestation && (
             <div className="bg-white rounded-2xl border border-ink-200 p-5 flex items-center gap-4">
-              <a href={`/api/public/attestation?userId=${encodeURIComponent(userId)}`} target="_blank" rel="noopener noreferrer"
+              <a href={lienAttestation} target="_blank" rel="noopener noreferrer"
                 className="w-24 h-24 shrink-0 rounded-lg bg-white border border-ink-100 overflow-hidden" aria-label="Ouvrir l'attestation d'assurance">
                 <img src={qrAttestation} alt="QR code vers l'attestation d'assurance décennale et responsabilité civile professionnelle" className="w-full h-full" />
               </a>
               <div className="flex-1 min-w-0">
                 <p className="font-display text-lg text-ink-900 flex items-center gap-1.5"><ShieldCheck size={18} className="text-volt-600 shrink-0" /> Mes assurances</p>
                 <p className="text-ink-500 text-sm mt-0.5">Scannez ce QR code pour consulter mon attestation et vérifier que je dispose bien d&apos;une assurance décennale et d&apos;une responsabilité civile professionnelle.</p>
-                <a href={`/api/public/attestation?userId=${encodeURIComponent(userId)}`} target="_blank" rel="noopener noreferrer" className="inline-block mt-1.5 text-sm font-semibold text-volt-700 hover:underline">Voir l&apos;attestation</a>
+                <a href={lienAttestation} target="_blank" rel="noopener noreferrer" className="inline-block mt-1.5 text-sm font-semibold text-volt-700 hover:underline">Voir l&apos;attestation</a>
               </div>
             </div>
           )}

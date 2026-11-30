@@ -11,6 +11,8 @@ import { attestationUtilisable, type InfosAssurance } from "@/lib/assurance";
 export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = "documents-pro";
+// Jamais de copie en cache (navigateur, visionneuse PDF du téléphone, CDN) : après un remplacement, c'est toujours la dernière attestation.
+const SANS_CACHE = { "cache-control": "no-store, no-cache, must-revalidate, max-age=0", pragma: "no-cache", expires: "0", "cdn-cache-control": "no-store", "vercel-cdn-cache-control": "no-store" } as const;
 
 /** Type du fichier d'après son contenu (signature binaire) ; null = format non servi. */
 function typeMime(b: Uint8Array): { mime: string; ext: string } | null {
@@ -43,7 +45,7 @@ export async function GET(req: NextRequest) {
 
   try {
     const att = await attestationDe(userId);
-    if (verifier) return NextResponse.json({ disponible: !!att }, { headers: { "cache-control": "no-store" } });
+    if (verifier) return NextResponse.json({ disponible: !!att, version: att ? (att.chemin.split("/").pop() ?? "") : null }, { headers: SANS_CACHE });
     if (!att) return page("L'attestation n'est pas disponible en ligne pour le moment. Vous pouvez me la demander directement, je vous l'envoie avec plaisir.", 404);
 
     const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
@@ -57,7 +59,7 @@ export async function GET(req: NextRequest) {
       headers: {
         "content-type": type.mime,
         "content-disposition": `inline; filename="attestation-assurance.${type.ext}"`,
-        "cache-control": "no-store",
+        ...SANS_CACHE,
         "x-content-type-options": "nosniff",
       },
     });
