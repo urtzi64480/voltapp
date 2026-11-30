@@ -38,13 +38,19 @@ export default function AssuranceDecennale({ profil, set }: { profil: InfosAssur
       const { error: errUp } = await supabase.storage.from(BUCKET_DOCUMENTS_PRO).upload(chemin, fichier, { contentType: fichier.type || undefined });
       if (errUp) { setErreur(`Envoi impossible : ${errUp.message}${/bucket|not found/i.test(errUp.message) ? " (la migration 020 n'a pas été lancée dans Supabase ?)" : ""}`); return; }
       const ancien = profil.assurance_fichier;
-      const { error: errDb } = await supabase.from("profil").update({ assurance_fichier: chemin, assurance_fichier_nom: fichier.name }).eq("id", uid);
-      if (errDb) {
+      // .select("id") : un update qui ne touche aucune ligne ne renvoie pas d'erreur (ligne de profil absente, règle d'accès) ;
+      // sans ce contrôle l'écran affichait le nouveau fichier alors que la base gardait l'ancien, que le QR code continuait à servir.
+      const { data: maj, error: errDb } = await supabase.from("profil").update({ assurance_fichier: chemin, assurance_fichier_nom: fichier.name }).eq("id", uid).select("id, assurance_fichier");
+      if (errDb || !maj || maj.length === 0 || (maj[0] as { assurance_fichier?: string }).assurance_fichier !== chemin) {
         await supabase.storage.from(BUCKET_DOCUMENTS_PRO).remove([chemin]); // pas de fichier orphelin
-        setErreur(`Fichier envoyé mais non enregistré : ${errDb.message}${/assurance_/i.test(errDb.message) ? " (migration 020 à lancer dans Supabase)" : ""}`);
+        const msg = errDb?.message ?? "aucune ligne de profil mise à jour";
+        setErreur(`Fichier envoyé mais non enregistré : ${msg}${/assurance_/i.test(msg) ? " (migration 020 à lancer dans Supabase)" : ""}`);
         return;
       }
-      if (ancien) await supabase.storage.from(BUCKET_DOCUMENTS_PRO).remove([ancien]);
+      if (ancien && ancien !== chemin) {
+        const { error: errRetrait } = await supabase.storage.from(BUCKET_DOCUMENTS_PRO).remove([ancien]);
+        if (errRetrait) setErreur(`Nouvelle attestation enregistrée, mais l'ancien fichier n'a pas pu être supprimé du stockage : ${errRetrait.message}`);
+      }
       set("assurance_fichier", chemin); set("assurance_fichier_nom", fichier.name);
     } finally { setEnvoi(false); }
   }
@@ -61,9 +67,10 @@ export default function AssuranceDecennale({ profil, set }: { profil: InfosAssur
     const chemin = profil.assurance_fichier;
     const { data: { session } } = await supabase.auth.getSession();
     if (!session) { setErreur("Session expirée, reconnecte-toi."); return; }
-    const { error } = await supabase.from("profil").update({ assurance_fichier: null, assurance_fichier_nom: null }).eq("id", session.user.id);
-    if (error) { setErreur(`Suppression impossible : ${error.message}`); return; }
-    await supabase.storage.from(BUCKET_DOCUMENTS_PRO).remove([chemin]);
+    const { data: maj, error } = await supabase.from("profil").update({ assurance_fichier: null, assurance_fichier_nom: null }).eq("id", session.user.id).select("id");
+    if (error || !maj || maj.length === 0) { setErreur(`Suppression impossible : ${error?.message ?? "aucune ligne de profil mise à jour"}`); return; }
+    const { error: errRetrait } = await supabase.storage.from(BUCKET_DOCUMENTS_PRO).remove([chemin]);
+    if (errRetrait) setErreur(`Attestation retirée du profil, mais le fichier n'a pas pu être supprimé du stockage : ${errRetrait.message}`);
     set("assurance_fichier", null); set("assurance_fichier_nom", null);
   }
 
