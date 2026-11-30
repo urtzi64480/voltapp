@@ -1,7 +1,8 @@
 // src/app/api/public/attestation/route.ts
 // Attestation d'assurance (décennale / RC pro) consultable par les clients via le QR code de la page publique.
 //  · ?userId=<uuid>&verifier=1 → JSON { disponible } (la page publique n'affiche le QR code que si c'est vrai) ;
-//  · ?userId=<uuid>            → redirection vers l'attestation (lien signé court), sinon une page d'explication.
+//  · ?userId=<uuid>            → le fichier d'attestation lui-même, servi directement par cette adresse (PAS de redirection vers un lien
+//    signé : ce lien expire, et une page rouverte plus tard donnait « InvalidJWT / exp claim timestamp check failed »), sinon une page d'explication.
 // Jamais d'attestation expirée ou non commencée (on n'affirme pas une couverture qui n'existe pas) ; seul le fichier d'attestation est exposé.
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
@@ -10,7 +11,14 @@ import { attestationUtilisable, type InfosAssurance } from "@/lib/assurance";
 export const dynamic = "force-dynamic";
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = "documents-pro";
-const DUREE_LIEN_SECONDES = 300;
+
+/** Type du fichier d'après son contenu (signature binaire) ; null = format non servi. */
+function typeMime(b: Uint8Array): { mime: string; ext: string } | null {
+  if (b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return { mime: "application/pdf", ext: "pdf" };
+  if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { mime: "image/png", ext: "png" };
+  if (b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff) return { mime: "image/jpeg", ext: "jpg" };
+  return null;
+}
 
 const page = (message: string, status: number) => new NextResponse(
   `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>Attestation d'assurance</title></head>` +
@@ -39,9 +47,20 @@ export async function GET(req: NextRequest) {
     if (!att) return page("L'attestation n'est pas disponible en ligne pour le moment. Vous pouvez me la demander directement, je vous l'envoie avec plaisir.", 404);
 
     const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
-    const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(att.chemin, DUREE_LIEN_SECONDES);
-    if (error || !data?.signedUrl) return page("L'attestation n'a pas pu être ouverte. Merci de réessayer dans un instant.", 502);
-    return NextResponse.redirect(data.signedUrl, { status: 302, headers: { "cache-control": "no-store" } });
+    const { data, error } = await supabase.storage.from(BUCKET).download(att.chemin);
+    if (error || !data) return page("L'attestation n'a pas pu être ouverte. Merci de réessayer dans un instant.", 502);
+    const octets = new Uint8Array(await data.arrayBuffer());
+    const type = typeMime(octets);
+    if (!type) return page("L'attestation n'a pas pu être ouverte (format de fichier non reconnu).", 502);
+    return new NextResponse(octets, {
+      status: 200,
+      headers: {
+        "content-type": type.mime,
+        "content-disposition": `inline; filename="attestation-assurance.${type.ext}"`,
+        "cache-control": "no-store",
+        "x-content-type-options": "nosniff",
+      },
+    });
   } catch {
     return verifier ? NextResponse.json({ disponible: false }, { status: 500 }) : page("Service momentanément indisponible. Merci de réessayer.", 500);
   }
