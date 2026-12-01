@@ -90,6 +90,8 @@ function topEntries(counts: Record<string, number>, max = 5) {
 export default function VisitesStats({ userId }: { userId: string }) {
   const [visites, setVisites] = useState<Visite[]>([]);
   const [clics, setClics] = useState<Clic[]>([]);
+  /** Nombre réel d'ajouts aux contacts (compté en base, sur toute la durée — pas sur les 500 dernières lignes). */
+  const [nbAjoutsContact, setNbAjoutsContact] = useState(0);
   const [loading, setLoading] = useState(true);
   const [selection, setSelection] = useState<Visite | null>(null);
   const [cible, setCible] = useState<CibleDemandee | null>(null);
@@ -99,20 +101,29 @@ export default function VisitesStats({ userId }: { userId: string }) {
   useEffect(() => {
     async function load() {
       setLoading(true);
-      const [visitesRes, clicsRes] = await Promise.all([
+      const [visitesRes, clicsRes, ajoutsRes] = await Promise.all([
         supabase
           .from("demande_visites")
           .select("*")
           .eq("user_id", userId)
           .order("created_at", { ascending: false })
           .limit(500),
+        // Journal des écrans consultés ("ecran_…") : une ligne par écran vu, donc beaucoup de lignes. On ne charge que celles-là
+        // (avant, les 500 dernières lignes TOUS types confondus faisaient sortir les anciens ajouts aux contacts du comptage).
         supabase
           .from("demande_clics")
           .select("created_at, type_clic")
           .eq("user_id", userId)
+          .like("type_clic", "ecran_%")
           .order("created_at", { ascending: false })
-          .limit(500),
+          .limit(2000),
+        supabase
+          .from("demande_clics")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", userId)
+          .eq("type_clic", "ajout_contact"),
       ]);
+      setNbAjoutsContact(ajoutsRes.count ?? 0);
       setVisites((visitesRes.data ?? []) as Visite[]);
       setClics(clicsRes.data ?? []);
       setLoading(false);
@@ -164,8 +175,8 @@ export default function VisitesStats({ userId }: { userId: string }) {
   }
   const topPages = topEntries(pageCounts);
 
-  const totalAjoutsContact = clics.filter((c) => c.type_clic === "ajout_contact").length;
-  const tauxConversionContact = total ? Math.round((totalAjoutsContact / total) * 100) : 0;
+  const totalAjoutsContact = nbAjoutsContact;
+  const tauxConversionContact = total ? Math.min(100, Math.round((totalAjoutsContact / total) * 100)) : 0;
 
   return (
     <div className="card card-inner space-y-5">
