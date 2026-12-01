@@ -32,12 +32,12 @@ export default function BoutonDeplacement({ client, onAjouter }: { client: Adres
       const depart = [p?.adresse, p?.code_postal, p?.ville].filter(Boolean).join(" ");
       if (!depart) { setMessage("Renseigne l'adresse de ton atelier dans Paramètres."); return; }
       const r = await fetch("/api/distance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ depart, arrivee: adresseClient }) });
-      const d = await r.json().catch(() => ({})) as { km?: number; error?: string };
+      const d = await r.json().catch(() => ({})) as { km?: number; error?: string; approx?: boolean };
       if (!r.ok || typeof d.km !== "number") { setMessage(d.error ?? "Distance introuvable."); return; }
       const f = fraisDeplacement(d.km, reglage);
       if (f.montant <= 0) { setMessage(`${d.km} km : dans les km offerts, rien à facturer.`); return; }
       onAjouter({ nom: f.libelle, quantite: 1, prix_unitaire: f.montant, unite: "forfait", type_branche: "service" });
-      setMessage(`Ligne ajoutée : ${fmt(f.montant)} (${d.km} km estimés, aller simple).`);
+      setMessage(`Ligne ajoutée : ${fmt(f.montant)} (${d.km} km estimés, aller simple${d.approx ? " ; adresse précise introuvable, calculé jusqu'au centre de la commune" : ""}).`);
     } catch { setMessage("Calcul impossible (réseau)."); } finally { setOccupe(false); }
   }
 

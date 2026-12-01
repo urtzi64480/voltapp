@@ -4,8 +4,10 @@ import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 import { distanceKm, kmRoute } from "@/lib/deplacement";
+import { candidatsGeocodage } from "@/lib/adresse";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 30;
 const pause = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 async function geocoder(adresse: string): Promise<{ lat: number; lng: number } | null> {
@@ -29,13 +31,24 @@ export async function POST(req: NextRequest) {
   const arrivee = typeof b?.arrivee === "string" ? b.arrivee.trim().slice(0, 200) : "";
   if (!depart || !arrivee) return NextResponse.json({ error: "Adresse de départ ou d'arrivée manquante." }, { status: 400 });
   try {
-    const a = await geocoder(depart);
+    // Plusieurs écritures de la même adresse sont essayées (1 requête/s max chez Nominatim) : l'adresse complète, puis rue + code postal + ville,
+    // puis, en dernier recours, le centre de la commune du client (distance approximative, signalée).
+    const chercher = async (adresse: string, max: number) => {
+      const essais = candidatsGeocodage(adresse).slice(0, max);
+      for (let i = 0; i < essais.length; i++) {
+        if (i > 0) await pause(1100);
+        const p = await geocoder(essais[i].texte);
+        if (p) return { ...p, approx: essais[i].approx };
+      }
+      return null;
+    };
+    const a = await chercher(depart, 2);
     await pause(1100);
-    const c = await geocoder(arrivee);
+    const c = await chercher(arrivee, 3);
     if (!a) return NextResponse.json({ error: "Adresse de l'atelier introuvable (renseigne-la dans Paramètres)." }, { status: 422 });
     if (!c) return NextResponse.json({ error: "Adresse du client introuvable." }, { status: 422 });
     const vol = distanceKm(a, c);
-    return NextResponse.json({ km: kmRoute(vol), kmVolOiseau: Math.round(vol * 10) / 10 });
+    return NextResponse.json({ km: kmRoute(vol), kmVolOiseau: Math.round(vol * 10) / 10, approx: c.approx || a.approx });
   } catch {
     return NextResponse.json({ error: "Service de localisation indisponible, réessaie." }, { status: 503 });
   }

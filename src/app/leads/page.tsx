@@ -1,4 +1,5 @@
 "use client";
+import { decouperAdresse } from "@/lib/adresse";
 import { useEffect, useState } from "react";
 import Shell from "@/components/layout/Shell";
 import { VisionneusePhotos } from "@/components/ZoomPhoto";
@@ -117,7 +118,8 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
           nom: demande.nom,
           telephone: demande.telephone,
           email: demande.email ?? null,
-          adresse: demande.adresse_chantier ?? null,
+          // Adresse saisie en une ligne sur la page publique → rue / code postal / ville dans les bonnes cases de la fiche.
+          ...decouperAdresse(demande.adresse_chantier),
           disponibilites: demande.disponibilites ?? null,
           notes: demande.description ?? null,
           source: "demande_en_ligne",
