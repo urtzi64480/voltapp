@@ -22,6 +22,6 @@ export async function GET(req: NextRequest) {
   if (!c) return texte("Client introuvable.", 404);
   return new NextResponse(construireVcard(c), {
     status: 200,
-    headers: { "content-type": "text/vcard; charset=utf-8", "content-disposition": `inline; filename="${nomFichierVcard(c)}"`, "cache-control": "no-store", "x-robots-tag": "noindex" },
+    headers: { "content-type": "text/vcard; charset=utf-8", "content-disposition": `inline; filename="${nomFichierVcard(c)}"`, "cache-control": "no-store", "x-robots-tag": "noindex", "referrer-policy": "no-referrer" },
   });
 }

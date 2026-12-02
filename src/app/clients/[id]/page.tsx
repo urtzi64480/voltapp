@@ -111,7 +111,7 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
   const creerContact = async () => {
     if (!client) return;
     // iPhone / iPad : on ouvre la fiche dans Safari, qui affiche directement « Créer un nouveau contact » (l'appli installée n'a pas de session Safari :
-    // le lien est donc signé et dure 10 minutes). Si ça échoue, on retombe sur le partage / téléchargement du fichier.
+    // le lien est donc signé et dure 2 minutes). Si ça échoue, on retombe sur le partage / téléchargement du fichier.
     const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
     if (ios) {
       try {

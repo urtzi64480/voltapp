@@ -1,4 +1,4 @@
-// Crée un lien signé de 10 minutes vers la fiche contact d'un client de l'électricien connecté.
+// Crée un lien signé de 2 minutes vers la fiche contact d'un client de l'électricien connecté.
 import { NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
