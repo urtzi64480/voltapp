@@ -1,8 +1,8 @@
 // src/lib/vcard-lien.ts — lien court et signé vers la fiche contact d'un client (serveur uniquement).
-// Sert à ouvrir la fiche dans Safari sur iPhone, où la session de l'appli installée n'existe pas : le lien porte lui-même son autorisation (10 min).
+// Sert à ouvrir la fiche dans Safari sur iPhone, où la session de l'appli installée n'existe pas : le lien porte lui-même son autorisation (2 min).
 import { createHmac, timingSafeEqual } from "crypto";
 
-export const DUREE_LIEN_VCARD_MS = 10 * 60 * 1000;
+export const DUREE_LIEN_VCARD_MS = 2 * 60 * 1000;
 const signature = (secret: string, clientId: string, exp: number) => createHmac("sha256", secret).update(`vcard|${clientId}|${exp}`).digest("hex").slice(0, 40);
 
 export function signerLienVcard(secret: string, clientId: string, maintenant = Date.now()): { exp: number; sig: string } {

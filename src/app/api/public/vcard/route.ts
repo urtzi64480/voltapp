@@ -1,4 +1,4 @@
-// Fiche contact (.vcf) d'un client, ouverte par un lien signé de 10 minutes (voir /api/clients/[id]/vcard-lien).
+// Fiche contact (.vcf) d'un client, ouverte par un lien signé de 2 minutes (voir /api/clients/[id]/vcard-lien).
 // Sur iPhone, Safari affiche directement la fiche « Contact » avec « Créer un nouveau contact ».
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
