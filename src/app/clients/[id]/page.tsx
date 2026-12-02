@@ -6,7 +6,7 @@ import { fmt, fmtDate, initiales, STATUT_LABELS, STATUT_COLORS, cn, echecSupabas
 import Shell from "@/components/layout/Shell";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Phone, Mail, MapPin, Home, Key, FileText, Camera, X, Plus, Pencil, Save, Trash2, ChevronLeft, ChevronRight, Receipt, CalendarDays, Building2 } from "lucide-react";
+import { ArrowLeft, Phone, Mail, MapPin, Home, Key, FileText, Camera, X, Plus, Pencil, Save, Trash2, ChevronLeft, ChevronRight, Receipt, CalendarDays, Building2, UserPlus } from "lucide-react";
 import TableauClientWidget from "@/components/tableau/TableauClientWidget";
 import { fondModal } from "@/lib/fond-modal";
 import { ZoomImage } from "@/components/ZoomPhoto";
@@ -401,6 +401,10 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
                 {client.disponibilites && <div className="flex items-start gap-3 text-sm"><span className="text-ink-400 w-28 text-xs shrink-0">Disponibilités</span>{client.disponibilites}</div>}
                 {client.source && <div className="flex items-center gap-3 text-sm"><span className="text-ink-400 w-28 text-xs">Source</span>{client.source}</div>}
                 {!client.telephone && !client.email && !client.adresse && <p className="text-ink-400 text-sm text-center py-4">Aucune coordonnée. Cliquez sur Modifier.</p>}
+                <a href={`/api/clients/${id}/vcard`} target="_blank" rel="noopener noreferrer"
+                  className="btn-ghost w-full justify-center text-sm mt-1">
+                  <UserPlus size={15} /> Créer le contact dans mon téléphone
+                </a>
               </div>
             )}
           </div>
