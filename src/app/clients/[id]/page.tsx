@@ -107,9 +107,23 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
   const [lightbox, setLightbox] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // Rechargement au retour sur l'onglet : il ne doit jamais écraser un formulaire en cours de modification.
-  // Contact (vCard) : sur iPhone, la feuille de partage propose « Contacts » ; ailleurs (ou si le partage est indisponible), le fichier .vcf est téléchargé.
+  // Contact (vCard) : sur iPhone, ouverture dans Safari (voir ci-dessous) ; à défaut, la feuille de partage propose « Contacts » ; ailleurs (ou si le partage est indisponible), le fichier .vcf est téléchargé.
   const creerContact = async () => {
     if (!client) return;
+    // iPhone / iPad : on ouvre la fiche dans Safari, qui affiche directement « Créer un nouveau contact » (l'appli installée n'a pas de session Safari :
+    // le lien est donc signé et dure 10 minutes). Si ça échoue, on retombe sur le partage / téléchargement du fichier.
+    const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+    if (ios) {
+      try {
+        const r = await fetch(`/api/clients/${id}/vcard-lien`, { method: "POST" });
+        const j = await r.json().catch(() => null) as { url?: string } | null;
+        if (r.ok && j?.url) {
+          const standalone = (navigator as unknown as { standalone?: boolean }).standalone === true || window.matchMedia("(display-mode: standalone)").matches;
+          window.location.href = standalone ? j.url.replace(/^https:/, "x-safari-https:") : j.url;   // x-safari-https : sort de l'appli installée vers Safari
+          return;
+        }
+      } catch { /* repli ci-dessous */ }
+    }
     const nomFichier = nomFichierVcard(client);
     const texte = construireVcard(client);
     try {
