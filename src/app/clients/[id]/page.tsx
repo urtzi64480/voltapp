@@ -10,6 +10,7 @@ import { ArrowLeft, Phone, Mail, MapPin, Home, Key, FileText, Camera, X, Plus, P
 import TableauClientWidget from "@/components/tableau/TableauClientWidget";
 import { fondModal } from "@/lib/fond-modal";
 import { ZoomImage } from "@/components/ZoomPhoto";
+import { construireVcard, nomFichierVcard } from "@/lib/vcard";
 
 interface Palier {
   id: string; label: string; seuil_min: number; seuil_max: number | null;
@@ -106,6 +107,26 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
   const [lightbox, setLightbox] = useState<number | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
   // Rechargement au retour sur l'onglet : il ne doit jamais écraser un formulaire en cours de modification.
+  // Contact (vCard) : sur iPhone, la feuille de partage propose « Contacts » ; ailleurs (ou si le partage est indisponible), le fichier .vcf est téléchargé.
+  const creerContact = async () => {
+    if (!client) return;
+    const nomFichier = nomFichierVcard(client);
+    const texte = construireVcard(client);
+    try {
+      const fichier = new File([texte], nomFichier, { type: "text/vcard" });
+      if (typeof navigator.canShare === "function" && navigator.canShare({ files: [fichier] })) {
+        await navigator.share({ files: [fichier], title: client.prenom ? `${client.prenom} ${client.nom}` : client.nom });
+        return;
+      }
+    } catch (e) {
+      if ((e as { name?: string })?.name === "AbortError") return;   // partage annulé par l'utilisateur
+    }
+    const url = URL.createObjectURL(new Blob([texte], { type: "text/vcard;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = nomFichier; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 10000);
+  };
+
   const enEditionRef = useRef({ infos: false, logement: false, notes: false });
   enEditionRef.current = { infos: editInfos, logement: editLogement, notes: editNotes };
 
@@ -401,10 +422,9 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
                 {client.disponibilites && <div className="flex items-start gap-3 text-sm"><span className="text-ink-400 w-28 text-xs shrink-0">Disponibilités</span>{client.disponibilites}</div>}
                 {client.source && <div className="flex items-center gap-3 text-sm"><span className="text-ink-400 w-28 text-xs">Source</span>{client.source}</div>}
                 {!client.telephone && !client.email && !client.adresse && <p className="text-ink-400 text-sm text-center py-4">Aucune coordonnée. Cliquez sur Modifier.</p>}
-                <a href={`/api/clients/${id}/vcard`} target="_blank" rel="noopener noreferrer"
-                  className="btn-ghost w-full justify-center text-sm mt-1">
+                <button type="button" onClick={() => void creerContact()} className="btn-ghost w-full justify-center text-sm mt-1">
                   <UserPlus size={15} /> Créer le contact dans mon téléphone
-                </a>
+                </button>
               </div>
             )}
           </div>
