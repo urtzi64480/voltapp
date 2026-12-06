@@ -999,6 +999,8 @@ function renderLead(mode){
       accuracy:Math.round(accuracy()*100),missed:missedIds()
     };
     if(promo){payload.code=makeCode();payload.expiresAt=exp.toISOString();payload.offer=CONFIG.OFFER;}
+    // Pré-remplissage du formulaire de devis du site (même origine) : lu puis effacé par la page d'accueil.
+    if(promo){try{localStorage.setItem('elektron_prefill_devis',JSON.stringify({nom:payload.name,telephone:payload.phone,email:payload.email,commune:payload.commune,need:payload.need,code:payload.code}));}catch(e){}}
     sendLead(payload).then(function(ok){
       if(promo){
         save.lead={code:payload.code,expiresAt:payload.expiresAt,name:payload.name,sent:ok};persist();

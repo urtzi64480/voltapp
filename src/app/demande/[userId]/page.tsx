@@ -1,5 +1,5 @@
 "use client";
-import { lireStockage, ecrireStockage } from "@/lib/safe-storage";
+import { lireStockage, ecrireStockage, retirerStockage } from "@/lib/safe-storage";
 import { jeuActif, jeuPromo } from "@/lib/jeux-promo";
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
@@ -131,11 +131,38 @@ function DemandePageContent({ userId }: { userId: string }) {
     nom: "", telephone: "", email: "",
     adresse_chantier: "",
     type_travaux: [],
-    // Code gagné au jeu (?code=GEGE-XXXXXX) : pré-rempli dans la description pour que Ben le retrouve.
-    description: /^GEGE-[A-Z0-9]{6}$/.test(searchParams.get("code") ?? "") ? `Code jeu : ${searchParams.get("code")}` : "",
+    description: "",
     disponibilites: "",
     honeypot: "",
   });
+  // Joueur venant du jeu (?code=GEGE-XXXXXX) : le formulaire est pré-rempli avec ce qu'il a déjà saisi
+  // (le jeu dépose ces infos dans le stockage local, même origine). Seuls les champs encore vides sont remplis.
+  useEffect(() => {
+    const code = searchParams.get("code") ?? "";
+    if (!/^GEGE-[A-Z0-9]{6}$/.test(code)) return;
+    let d: Record<string, unknown> = {};
+    try { d = JSON.parse(lireStockage("local", "elektron_prefill_devis") ?? "{}") ?? {}; } catch { d = {}; }
+    const t = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
+    const TYPE_PAR_BESOIN: Record<string, string> = {
+      "Dépannage": "Dépannage électrique",
+      "Mise aux normes": "Mise aux normes",
+      "Remplacement du tableau": "Tableau électrique",
+      "Rénovation / construction": "Autre",
+      "Autre": "Autre",
+    };
+    const type = TYPE_PAR_BESOIN[t(d.need, 60)];
+    setForm((f) => ({
+      ...f,
+      nom: f.nom || t(d.nom, 80),
+      telephone: f.telephone || t(d.telephone, 20),
+      email: f.email || t(d.email, 120),
+      adresse_chantier: f.adresse_chantier || t(d.commune, 80),
+      type_travaux: f.type_travaux.length || !type ? f.type_travaux : [type],
+      description: f.description || `Code jeu : ${code}`,
+    }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   const [photos, setPhotos] = useState<File[]>([]);
   const [photoPreviews, setPhotoPreviews] = useState<string[]>([]);
   const [loading, setLoading] = useState(false);
@@ -389,6 +416,7 @@ function DemandePageContent({ userId }: { userId: string }) {
         setError(data.error || "Une erreur est survenue. Veuillez réessayer ou nous appeler directement.");
         return;
       }
+      retirerStockage("local", "elektron_prefill_devis");
       setSuccess(true);
     } catch (e: any) {
       setError("Une erreur est survenue. Veuillez réessayer ou nous appeler directement.");
