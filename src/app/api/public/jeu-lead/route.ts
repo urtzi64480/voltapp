@@ -50,7 +50,7 @@ export async function POST(req: NextRequest) {
 
   const ip = getClientIp(req);
   if (await isRateLimited(supabase, ip, "devis")) {
-    return NextResponse.json({ error: "Trop d'envois récents. Réessaie dans quelques minutes." }, { status: 429 });
+    return NextResponse.json({ error: "Trop d'envois récents. Réessayez dans quelques minutes." }, { status: 429 });
   }
 
   const accuracy = typeof body.accuracy === "number" && Number.isFinite(body.accuracy) ? Math.round(body.accuracy) : null;
@@ -76,7 +76,7 @@ export async function POST(req: NextRequest) {
 
   if (insErr) {
     console.error("Erreur insertion lead jeu:", insErr);
-    return NextResponse.json({ error: "Une erreur est survenue. Réessaie ou appelle-nous directement." }, { status: 500 });
+    return NextResponse.json({ error: "Une erreur est survenue. Réessayez ou appelez-nous directement." }, { status: 500 });
   }
 
   await recordAttempt(supabase, ip, "devis");

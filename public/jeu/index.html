@@ -190,6 +190,7 @@ input:focus,select:focus{outline:3px solid var(--blue);outline-offset:1px}
 var CONFIG={
   PHONE:'07 69 99 52 22',   // ex. '06 00 00 00 00' (vide = bouton Appeler masqué)
   EMAIL:'',                 // ex. 'contact@...'    (vide = bouton Écrire masqué)
+  EVENT_ENDPOINT:'/api/public/jeu-event',       // signal anonyme « quelqu’un joue » (notification au propriétaire ; vide = désactivé)
   LEAD_ENDPOINT:'/api/public/jeu-lead',         // URL qui reçoit les leads en POST JSON (vide = stockage local, mode bêta)
   DEVIS_URL:'/demande/d506c94e-40c7-4bcd-a48c-97e86f4ea7c0?mode=devis', // page d'accueil, formulaire de devis (le code est ajouté à l'URL)
   END_ISO:'2027-03-01T00:00:00+01:00', // fin de l'opération : 28 février 2027 inclus (garder identique à src/lib/jeux-promo.ts)
@@ -1042,9 +1043,15 @@ function renderCode(){
 /* =====================================================================
    ACTIONS (délégation d’événements)
    ===================================================================== */
+function pingPlay(){
+  // 1 signal anonyme par appareil et par 12 h, au lancement d’une pièce ; sans effet si l’envoi échoue.
+  try{var k='elektron_jeu_ping',last=+localStorage.getItem(k)||0;if(Date.now()-last<12*3600*1000)return;localStorage.setItem(k,String(Date.now()));}catch(e){}
+  if(!CONFIG.EVENT_ENDPOINT)return;
+  try{fetch(CONFIG.EVENT_ENDPOINT,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({source:'maison-piegee',event:'play',loadedAt:T0}),keepalive:true}).catch(function(){});}catch(e){}
+}
 var ACT={
   hub:function(){renderHub();},
-  play:function(b){if(b.disabled)return;startRoom(b.getAttribute('data-id'));},
+  play:function(b){if(b.disabled)return;pingPlay();startRoom(b.getAttribute('data-id'));},
   retry:function(b){startRoom(b.getAttribute('data-id'));},
   leave:function(){leaveAsk();},
   stay:function(){closeModal();},
