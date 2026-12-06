@@ -5,8 +5,9 @@ import { supabase } from "@/lib/supabase";
 import { fmt, fmtDate, STATUT_LABELS, STATUT_COLORS, PLAFOND_SERVICE, PLAFOND_MATERIAU, cn, dateLocale } from "@/lib/utils";
 import Shell from "@/components/layout/Shell";
 import Link from "next/link";
-import { TrendingUp, FileText, Receipt, CheckCircle, Clock, AlertTriangle, BarChart3, PieChart, Euro, Users, Download, Landmark, ShoppingBag, ChevronDown } from "lucide-react";
+import { Gamepad2, TrendingUp, FileText, Receipt, CheckCircle, Clock, AlertTriangle, BarChart3, PieChart, Euro, Users, Download, Landmark, ShoppingBag, ChevronDown } from "lucide-react";
 import VisitesStats from "@/components/VisitesStats";
+import JeuStats from "@/components/JeuStats";
 import { repartir } from "@/lib/export-comptable";
 
 // Seuils de franchise en base de TVA 2026 (distincts des plafonds de CA du régime micro)
@@ -453,6 +454,13 @@ export default function CRMPage() {
 
         {loading ? <div className="text-center py-16 text-ink-400">Chargement…</div> : (
           <div className="space-y-5">
+
+            {/* Jeu La Maison Piégée */}
+            {userId && (
+              <Section title="Jeu « La Maison Piégée »" subtitle="parties, codes gagnés" icon={<Gamepad2 size={18} className="text-volt-600" />} defaultOpen={true}>
+                <JeuStats userId={userId} />
+              </Section>
+            )}
 
             {/* Visiteurs de la page demande */}
             {userId && (
