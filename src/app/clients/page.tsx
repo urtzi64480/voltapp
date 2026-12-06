@@ -5,7 +5,8 @@ import { Client } from "@/types";
 import { initiales, STATUT_LABELS, STATUT_COLORS, cn, fmtDate } from "@/lib/utils";
 import Shell from "@/components/layout/Shell";
 import Link from "next/link";
-import { UserPlus, Search, Phone, MapPin, ChevronRight, CalendarDays, Building2 } from "lucide-react";
+import { UserPlus, Search, Phone, MapPin, ChevronRight, CalendarDays, Building2, Download } from "lucide-react";
+import { genererCsvClients, nomFichierClients } from "@/lib/export-clients";
 
 const STATUT_IV: Record<string, { label: string; color: string }> = {
   planifie: { label: "Planifiée", color: "text-blue-600" },
@@ -51,6 +52,15 @@ export default function ClientsPage() {
     });
   }, []);
 
+  // Export de TOUTE la base (sans tenir compte de la recherche ni du filtre affichés) — campagnes de mailing.
+  const exporter = () => {
+    const blob = new Blob(["\uFEFF" + genererCsvClients(clients)], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a"); a.href = url; a.download = nomFichierClients();
+    document.body.appendChild(a); a.click(); a.remove();
+    window.setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
   const nbPro = clients.filter(c => c.type_client === "professionnel").length;
 
   const filtered = clients
@@ -70,7 +80,12 @@ export default function ClientsPage() {
               {nbPro > 0 && ` · ${nbPro} professionnel${nbPro > 1 ? "s" : ""}`}
             </p>
           </div>
-          <Link href="/clients/nouveau" className="btn-volt"><UserPlus size={16} /> Nouveau</Link>
+          <div className="flex items-center gap-2">
+            <button onClick={exporter} disabled={clients.length === 0} className="btn-ghost" title="Exporter toute la base clients (CSV) pour vos campagnes de mailing" aria-label="Exporter la base clients en CSV">
+              <Download size={16} /> <span className="hidden sm:inline">Exporter</span>
+            </button>
+            <Link href="/clients/nouveau" className="btn-volt"><UserPlus size={16} /> Nouveau</Link>
+          </div>
         </div>
         <div className="relative mb-3">
           <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-ink-400" />
