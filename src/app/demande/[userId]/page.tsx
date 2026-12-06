@@ -3,7 +3,7 @@ import { lireStockage, ecrireStockage } from "@/lib/safe-storage";
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { ChevronRight, ChevronLeft, CheckCircle, Upload, X, Loader2, FileText, CalendarDays, Phone, UserPlus, Zap, ShieldCheck } from "lucide-react";
+import { ChevronRight, ChevronLeft, CheckCircle, Upload, X, Loader2, FileText, CalendarDays, Phone, UserPlus, Zap, ShieldCheck, Gamepad2, Gift } from "lucide-react";
 
 const TYPES_TRAVAUX = [
   "Dépannage électrique",
@@ -58,6 +58,10 @@ interface RdvFormData {
 const EMPTY_RDV_FORM: RdvFormData = { nom: "", telephone: "", email: "", adresse: "", description: "", honeypot: "" };
 
 // URL de la carte de contact (vCard) — fichier statique servi depuis public/carte-nfc/
+// Fin de l'opération jeu : jusqu'au 28 février 2027 inclus (heure de Paris).
+const JEU_FIN_MS = new Date("2027-03-01T00:00:00+01:00").getTime();
+const JEU_ACTIF = Date.now() < JEU_FIN_MS;
+
 const VCARD_URL = "/carte-nfc/index.html";
 
 // Numéro d'urgence — affiché en clair et cliquable (tel:)
@@ -456,6 +460,15 @@ function DemandePageContent({ userId }: { userId: string }) {
     }
   };
 
+  // ── Tracking clic sur la carte du jeu « La Maison Piégée » (accroche promo) ──
+  const handleClicJeu = () => {
+    fetch("/api/public/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ table: "demande_clics", user_id: userId, type_clic: "clic_jeu" }),
+    }).catch((err) => console.error("Erreur tracking clic jeu :", err));
+  };
+
   if (profilLoading) {
     return (
       <div className="min-h-screen bg-ink-50 flex items-center justify-center">
@@ -539,10 +552,10 @@ function DemandePageContent({ userId }: { userId: string }) {
             </p>
           </div>
         </div>
-        <div className="shrink-0 flex flex-col sm:flex-row items-stretch sm:items-center gap-2 sm:ml-auto">
+        <div className="shrink-0 flex flex-row items-stretch sm:items-center gap-2 sm:ml-auto">
           <a
             href={URGENCE_TEL_LIEN}
-            className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg bg-white/10 border border-white/15 text-white font-semibold text-sm sm:text-xs hover:bg-white/20 transition-colors">
+            className="inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg bg-white/10 border border-white/15 text-white font-semibold text-sm sm:text-xs hover:bg-white/20 transition-colors">
             <Phone size={16} className="sm:hidden" />
             <Phone size={14} className="hidden sm:block" />
             <span>{URGENCE_TEL_AFFICHE}</span>
@@ -552,68 +565,98 @@ function DemandePageContent({ userId }: { userId: string }) {
             target="_blank"
             rel="noopener noreferrer"
             onClick={handleAjoutContact}
-            className="inline-flex items-center justify-center gap-1.5 w-full sm:w-auto px-4 py-2.5 sm:py-2 rounded-lg bg-volt-500 text-ink-900 font-semibold text-sm sm:text-xs hover:bg-volt-400 transition-colors">
+            className="inline-flex items-center justify-center gap-1.5 flex-1 sm:flex-none px-3 sm:px-4 py-2.5 sm:py-2 rounded-lg bg-volt-500 text-ink-900 font-semibold text-sm sm:text-xs hover:bg-volt-400 transition-colors">
             <UserPlus size={16} className="sm:hidden" />
             <UserPlus size={14} className="hidden sm:block" />
-            <span>Ajouter à mes contacts</span>
+            <span className="sm:hidden">Mon contact</span><span className="hidden sm:inline">Ajouter à mes contacts</span>
           </a>
         </div>
       </div>
 
       {/* ÉCRAN DE CHOIX */}
       {mode === null && (
-        <div className="px-4 py-8 max-w-lg mx-auto space-y-4">
+        <div className="px-4 py-6 max-w-lg mx-auto space-y-4">
+          {/* Accroche promo : le jeu — premier élément visible (masqué après la fin de l'opération) */}
+          {JEU_ACTIF && (
           <a
-            href="/a-propos"
-            className="w-full bg-white rounded-2xl border border-ink-200 p-5 flex items-center gap-4 text-left hover:border-volt-500 hover:shadow-sm transition-all">
-            <div className="w-12 h-12 rounded-xl bg-ink-100 flex items-center justify-center shrink-0 overflow-hidden">
-              <img src="/images/ben-elektron-square.jpg" alt="Benoît" className="w-full h-full object-cover" />
+            href="/jeu"
+            onClick={handleClicJeu}
+            className="block rounded-2xl bg-ink-900 text-white shadow-md ring-1 ring-volt-500/50 active:scale-[0.99] transition-transform">
+            <div className="p-4">
+              <div className="flex items-center justify-between gap-2">
+                <span className="inline-flex items-center gap-1.5 rounded-full bg-volt-500 text-ink-900 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1">
+                  <Gift size={12} /> Jeu gratuit · 5 min
+                </span>
+                <span className="text-ink-400 text-[11px]">Jusqu&apos;au 28 février 2027</span>
+              </div>
+              <h1 className="font-display text-[22px] leading-tight mt-2.5">
+                Gagnez le <span className="text-volt-400">déplacement offert</span> sur votre devis
+              </h1>
+              <p className="text-ink-300 text-[13px] mt-1.5 leading-snug">
+                Repérez les défauts électriques de la maison piégée : 80 % de bonnes réponses ouvrent le coffre.
+              </p>
+              <div className="mt-3 w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-volt-500 text-ink-900 font-bold text-[15px] shadow-[inset_0_-2px_0_rgba(146,64,14,0.28)]">
+                <Gamepad2 size={18} /> Jouer maintenant <ChevronRight size={16} />
+              </div>
+              <p className="text-ink-400 text-[10.5px] mt-2 text-center leading-snug">
+                1er devis signé · code valable 30 jours · 60 km autour d&apos;Ustaritz
+              </p>
             </div>
-            <div className="flex-1">
-              <p className="font-display text-lg text-ink-900">En savoir plus</p>
-              <p className="text-ink-500 text-sm mt-0.5">Qui je suis, mes réalisations.</p>
-            </div>
-            <ChevronRight size={20} className="text-ink-300 shrink-0" />
           </a>
+          )}
+
+          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-500 pt-2">Besoin d&apos;un électricien ?</p>
+
+          <div className="grid grid-cols-2 gap-3">
+            <button
+              onClick={() => setMode("devis")}
+              className="bg-white rounded-2xl border border-ink-200 p-4 flex flex-col items-start gap-2.5 text-left hover:border-volt-500 hover:shadow-sm transition-all">
+              <div className="w-11 h-11 rounded-xl bg-volt-500/15 flex items-center justify-center">
+                <FileText size={22} className="text-volt-600" />
+              </div>
+              <div>
+                <p className="font-display text-lg text-ink-900 leading-tight">Demande de devis</p>
+                <p className="text-ink-500 text-xs mt-0.5">Décrivez votre projet.</p>
+              </div>
+            </button>
+            <button
+              onClick={() => setMode("rdv")}
+              className="bg-white rounded-2xl border border-ink-200 p-4 flex flex-col items-start gap-2.5 text-left hover:border-volt-500 hover:shadow-sm transition-all">
+              <div className="w-11 h-11 rounded-xl bg-volt-500/15 flex items-center justify-center">
+                <CalendarDays size={22} className="text-volt-600" />
+              </div>
+              <div>
+                <p className="font-display text-lg text-ink-900 leading-tight">Rendez-vous</p>
+                <p className="text-ink-500 text-xs mt-0.5">Choisissez un créneau.</p>
+              </div>
+            </button>
+          </div>
 
           <button
             onClick={() => setMode("urgence")}
-            className="w-full bg-white rounded-2xl border-2 border-red-200 p-5 flex items-center gap-4 text-left hover:border-red-400 hover:shadow-sm transition-all">
-            <div className="w-12 h-12 rounded-xl bg-red-100 flex items-center justify-center shrink-0">
-              <Zap size={22} className="text-red-600" />
+            className="w-full bg-white rounded-2xl border-2 border-red-200 px-4 py-3.5 flex items-center gap-3 text-left hover:border-red-400 hover:shadow-sm transition-all">
+            <div className="w-10 h-10 rounded-xl bg-red-100 flex items-center justify-center shrink-0">
+              <Zap size={20} className="text-red-600" />
             </div>
             <div className="flex-1">
-              <p className="font-display text-lg text-ink-900">Urgences électriques</p>
-              <p className="text-ink-500 text-sm mt-0.5">Panne, danger : appelez-moi directement.</p>
+              <p className="font-display text-base text-ink-900 leading-tight">Urgences électriques</p>
+              <p className="text-ink-500 text-xs mt-0.5">Panne, danger : appelez-moi directement.</p>
             </div>
             <ChevronRight size={20} className="text-ink-300 shrink-0" />
           </button>
 
-          <button
-            onClick={() => setMode("devis")}
-            className="w-full bg-white rounded-2xl border border-ink-200 p-5 flex items-center gap-4 text-left hover:border-volt-500 hover:shadow-sm transition-all">
-            <div className="w-12 h-12 rounded-xl bg-volt-500/15 flex items-center justify-center shrink-0">
-              <FileText size={22} className="text-volt-600" />
+          <a
+            href="/a-propos"
+            className="w-full bg-white rounded-2xl border border-ink-200 px-4 py-3.5 flex items-center gap-3 text-left hover:border-volt-500 hover:shadow-sm transition-all">
+            <div className="w-10 h-10 rounded-xl bg-ink-100 flex items-center justify-center shrink-0 overflow-hidden">
+              <img src="/images/ben-elektron-square.jpg" alt="Benoît" className="w-full h-full object-cover" />
             </div>
             <div className="flex-1">
-              <p className="font-display text-lg text-ink-900">Demande de devis</p>
-              <p className="text-ink-500 text-sm mt-0.5">Décrivez votre projet.</p>
+              <p className="font-display text-base text-ink-900 leading-tight">En savoir plus</p>
+              <p className="text-ink-500 text-xs mt-0.5">Qui je suis, mes réalisations.</p>
             </div>
             <ChevronRight size={20} className="text-ink-300 shrink-0" />
-          </button>
-
-          <button
-            onClick={() => setMode("rdv")}
-            className="w-full bg-white rounded-2xl border border-ink-200 p-5 flex items-center gap-4 text-left hover:border-volt-500 hover:shadow-sm transition-all">
-            <div className="w-12 h-12 rounded-xl bg-volt-500/15 flex items-center justify-center shrink-0">
-              <CalendarDays size={22} className="text-volt-600" />
-            </div>
-            <div className="flex-1">
-              <p className="font-display text-lg text-ink-900">Prise de rendez-vous</p>
-              <p className="text-ink-500 text-sm mt-0.5">Choisissez un créneau disponible.</p>
-            </div>
-            <ChevronRight size={20} className="text-ink-300 shrink-0" />
-          </button>
+          </a>
 
           {qrAttestation && (
             <div className="bg-white rounded-2xl border border-ink-200 p-5 flex items-center gap-4">
