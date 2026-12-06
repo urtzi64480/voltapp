@@ -1,5 +1,6 @@
 "use client";
 import { lireStockage, ecrireStockage } from "@/lib/safe-storage";
+import { jeuActif, jeuPromo } from "@/lib/jeux-promo";
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
@@ -58,9 +59,9 @@ interface RdvFormData {
 const EMPTY_RDV_FORM: RdvFormData = { nom: "", telephone: "", email: "", adresse: "", description: "", honeypot: "" };
 
 // URL de la carte de contact (vCard) — fichier statique servi depuis public/carte-nfc/
-// Fin de l'opération jeu : jusqu'au 28 février 2027 inclus (heure de Paris).
-const JEU_FIN_MS = new Date("2027-03-01T00:00:00+01:00").getTime();
-const JEU_ACTIF = Date.now() < JEU_FIN_MS;
+// Jeu promo « La Maison Piégée » : fin d'opération gérée dans src/lib/jeux-promo.ts.
+const JEU_ACTIF = jeuActif("maison-piegee");
+const JEU_FIN_LABEL = jeuPromo("maison-piegee")?.finLabel ?? "";
 
 const VCARD_URL = "/carte-nfc/index.html";
 
@@ -130,7 +131,8 @@ function DemandePageContent({ userId }: { userId: string }) {
     nom: "", telephone: "", email: "",
     adresse_chantier: "",
     type_travaux: [],
-    description: "",
+    // Code gagné au jeu (?code=GEGE-XXXXXX) : pré-rempli dans la description pour que Ben le retrouve.
+    description: /^GEGE-[A-Z0-9]{6}$/.test(searchParams.get("code") ?? "") ? `Code jeu : ${searchParams.get("code")}` : "",
     disponibilites: "",
     honeypot: "",
   });
@@ -587,7 +589,7 @@ function DemandePageContent({ userId }: { userId: string }) {
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-volt-500 text-ink-900 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1">
                   <Gift size={12} /> Jeu gratuit · 5 min
                 </span>
-                <span className="text-ink-400 text-[11px]">Jusqu&apos;au 28 février 2027</span>
+                <span className="text-ink-400 text-[11px]">Jusqu&apos;au {JEU_FIN_LABEL}</span>
               </div>
               <h1 className="font-display text-[22px] leading-tight mt-2.5">
                 Gagnez le <span className="text-volt-400">déplacement offert</span> sur votre devis

@@ -188,9 +188,11 @@ input:focus,select:focus{outline:3px solid var(--blue);outline-offset:1px}
    CONFIG — tout ce qui se règle est ici
    ===================================================================== */
 var CONFIG={
-  PHONE:'',                 // ex. '06 00 00 00 00' (vide = bouton Appeler masqué)
+  PHONE:'07 69 99 52 22',   // ex. '06 00 00 00 00' (vide = bouton Appeler masqué)
   EMAIL:'',                 // ex. 'contact@...'    (vide = bouton Écrire masqué)
   LEAD_ENDPOINT:'/api/public/jeu-lead',         // URL qui reçoit les leads en POST JSON (vide = stockage local, mode bêta)
+  DEVIS_URL:'/demande/d506c94e-40c7-4bcd-a48c-97e86f4ea7c0?mode=devis', // page d'accueil, formulaire de devis (le code est ajouté à l'URL)
+  END_ISO:'2027-03-01T00:00:00+01:00', // fin de l'opération : 28 février 2027 inclus (garder identique à src/lib/jeux-promo.ts)
   CHECKLIST_URL:'/jeu/guide-nf-c-15-100-elektron.pdf',
   REQUIRE_PHONE:true,
   OFFER:'Déplacement offert sur ton 1er devis signé',
@@ -1020,6 +1022,7 @@ function renderCode(){
   var exp=new Date(l.expiresAt);
   var expired=exp.getTime()<Date.now();
   var contact='';
+  contact+='<a class="btn green" style="text-decoration:none;display:block" href="'+esc(CONFIG.DEVIS_URL+'&code='+encodeURIComponent(l.code))+'">📝 Demander mon devis</a>';
   if(CONFIG.PHONE)contact+='<a class="btn" style="text-decoration:none;display:block" href="tel:'+esc(CONFIG.PHONE.replace(/[^\d+]/g,''))+'">📞 Appeler Elektron</a>';
   if(CONFIG.EMAIL)contact+='<a class="btn ghost" style="text-decoration:none;display:block" href="mailto:'+esc(CONFIG.EMAIL)+'?subject='+encodeURIComponent('Mon code '+l.code)+'">✉️ Écrire à Elektron</a>';
   var canShare=!!navigator.share;
@@ -1104,7 +1107,11 @@ window.__MAISON__={ROOMS:ROOMS,BOSS:BOSS,CONFIG:CONFIG,getState:function(){retur
 
 load();
 muteBtn();
-renderIntro();
+if(Date.now()>=Date.parse(CONFIG.END_ISO)){
+  // Opération terminée : on ne rejoue plus, mais un joueur qui a déjà son code le retrouve.
+  if(save.lead)renderCode();
+  else main('<div class="pad stack center"><div class="big">🏁</div><h2>Le jeu est terminé</h2><p>L’opération s’est arrêtée le 28 février 2027. Merci d’avoir joué !</p><a class="btn green" style="text-decoration:none;display:block" href="/">Retour au site</a></div>');
+}else renderIntro();
 })();
 </script>
 </body>

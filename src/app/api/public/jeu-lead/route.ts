@@ -6,19 +6,18 @@ import { createClient } from "@supabase/supabase-js";
 import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
 import { notifierProprietaire } from "@/lib/push-serveur";
 import { notifDemandeDevis } from "@/lib/push-evenements";
+import { jeuActif, jeuPromo } from "@/lib/jeux-promo";
 
 // UUID Elektron — même exception que src/app/page.tsx et middleware.ts (hardcodé volontairement).
 const USER_ID = "d506c94e-40c7-4bcd-a48c-97e86f4ea7c0";
 
-// Fin de l'opération : 28 février 2027 inclus (heure de Paris).
-const JEU_FIN_MS = new Date("2027-03-01T00:00:00+01:00").getTime();
 const CODE_RE = /^GEGE-[A-Z0-9]{6}$/;
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const txt = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export async function POST(req: NextRequest) {
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
-  if (!body || body.source !== "maison-piegee") {
+  if (!body || typeof body.source !== "string" || !jeuPromo(body.source)) {
     return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
   }
 
@@ -37,8 +36,8 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Champs requis manquants." }, { status: 400 });
   }
 
-  if (type === "promo" && Date.now() >= JEU_FIN_MS) {
-    return NextResponse.json({ error: "Le jeu est terminé (opération close le 28 février 2027)." }, { status: 410 });
+  if (type === "promo" && !jeuActif(body.source as string)) {
+    return NextResponse.json({ error: "Le jeu est terminé." }, { status: 410 });
   }
 
   // Les contrôles anti-bot répondent « succès » sans rien enregistrer (comme /api/public/demande).
