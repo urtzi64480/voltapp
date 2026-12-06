@@ -195,7 +195,7 @@ var CONFIG={
   END_ISO:'2027-03-01T00:00:00+01:00', // fin de l'opération : 28 février 2027 inclus (garder identique à src/lib/jeux-promo.ts)
   CHECKLIST_URL:'/jeu/guide-nf-c-15-100-elektron.pdf',
   REQUIRE_PHONE:true,
-  OFFER:'Déplacement offert sur ton 1er devis signé',
+  OFFER:'Déplacement offert sur votre 1er devis signé',
   OFFER_ZONE:'60 km autour d’Ustaritz',
   VALID_DAYS:30,
   PASS_RATE:0.8,            // précision globale minimale pour ouvrir le coffre
@@ -376,8 +376,8 @@ SCENES.boss=function(){
    ===================================================================== */
 var ROOMS=[
  {id:'sdb',name:'Salle de bain',em:'🛁',scene:SCENES.sdb,
-  intro:'Eau + électricité : le duo préféré de Gégé. Trouve les 5 défauts en touchant l’image !',
-  decoys:[{id:'sdb0',hot:[182,148,52,52],msg:'Celui-là est nickel : un interrupteur loin de la douche. Garde ton doigt pour les vrais défauts !'}],
+  intro:'Eau + électricité : le duo préféré de Gégé. Trouvez les 5 défauts en touchant l’image !',
+  decoys:[{id:'sdb0',hot:[182,148,52,52],msg:'Celui-là est nickel : un interrupteur loin de la douche. Gardez votre doigt pour les vrais défauts !'}],
   defects:[
    {id:'sdb1',hot:[120,146,60,58],title:'Une prise près de la douche',
     q:'Une prise ordinaire est posée dans la zone de la douche, protégée par un différentiel 30 mA. Verdict ?',
@@ -426,7 +426,7 @@ var ROOMS=[
     why:'La plaque et le mécanisme empêchent tout contact avec les parties sous tension. Sans eux, un doigt (surtout d’enfant) peut toucher un conducteur actif.'}
   ]},
  {id:'salon',name:'Salon',em:'🛋️',scene:SCENES.salon,
-  intro:'Le salon de Gégé, version « on a toujours fait comme ça ». 5 défauts, à toi de jouer !',
+  intro:'Le salon de Gégé, version « on a toujours fait comme ça ». 5 défauts, à vous de jouer !',
   decoys:[{id:'sal0',hot:[216,120,46,46],msg:'Celle-là est bien fixée, bien alignée, avec la terre. Un miracle, on a vérifié trois fois.'}],
   defects:[
    {id:'sal1',hot:[146,8,70,108],title:'Le lustre suspendu à des fils',
@@ -478,8 +478,8 @@ var ROOMS=[
 ];
 
 var BOSS={id:'boss',name:'Le tableau piégé',em:'🧨',scene:SCENES.boss,
-  intro:'LE BOSS ! Le tableau électrique de Gégé. Tu as '+CONFIG.BOSS_SECONDS+' secondes, trouve les 5 défauts avant que ça saute !',
-  decoys:[{id:'b0',hot:[288,50,46,186],msg:'Ça, c’est le disjoncteur de branchement : plombé, il n’est pas pour toi. Il est bon !'}],
+  intro:'LE BOSS ! Le tableau électrique de Gégé. Vous avez '+CONFIG.BOSS_SECONDS+' secondes, trouvez les 5 défauts avant que ça saute !',
+  decoys:[{id:'b0',hot:[288,50,46,186],msg:'Ça, c’est le disjoncteur de branchement : plombé, il n’est pas pour vous. Il est bon !'}],
   defects:[
    {id:'b1',hot:[34,50,76,90],title:'Un seul différentiel pour tout',
     q:'Dix circuits sont protégés par un seul différentiel 30 mA. Que dit la norme ?',
@@ -508,10 +508,10 @@ var ALL=ROOMS.concat([BOSS]);
 var BYID={};ALL.forEach(function(r){BYID[r.id]=r;});
 
 var QUIPS={
-  good:['Bien vu ! Gégé a rougi.','Exact ! Gégé note ça dans son carnet (à l’envers).','Tu fais ça mieux que moi, c’est vexant.','Propre, net, sans bavure… et sans scotch.','Oh ! Même mon beau-frère ne savait pas.'],
-  bad:['Bzzzt ! Même Gégé connaissait celle-là… enfin non.','Aïe ! Lis l’explication, ça fait moins mal.','Un petit choc, mais on retient la leçon !','Raté ! Gégé n’est plus le seul.'],
+  good:['Bien vu ! Gégé a rougi.','Exact ! Gégé note ça dans son carnet (à l’envers).','Vous faites ça mieux que moi, c’est vexant.','Propre, net, sans bavure… et sans scotch.','Oh ! Même mon beau-frère ne savait pas.'],
+  bad:['Bzzzt ! Même Gégé connaissait celle-là… enfin non.','Aïe ! Lisez l’explication, ça fait moins mal.','Un petit choc, mais on retient la leçon !','Raté ! Gégé n’est plus le seul.'],
   decoy:['Eh ! Celui-là, il est bon.','Fausse alerte : même une horloge cassée…'],
-  hint:['Psst… regarde par là. Mais n’en abuse pas !'],
+  hint:['Psst… regardez par là. Mais n’en abusez pas !'],
   blank:['Rien ici… à part de la poussière.','Hm, c’est juste un mur, ça.','Pas d’électricité douteuse par ici.']
 };
 
@@ -706,9 +706,9 @@ function renderIntro(){
   main('<div class="pad stack">'
    +'<div class="hero"><div class="gege">'+gege('ok')+'</div>'
    +'<h1>La Maison Piégée</h1>'
-   +'<p>Gégé le Bricoleur du Dimanche a câblé sa maison lui-même. Il est très fier. Toi, tu es plus prudent : repère ses erreurs et corrige-les avant que ça ne chauffe.</p>'
+   +'<p>Gégé le Bricoleur du Dimanche a câblé sa maison lui-même. Il est très fier. Vous, vous êtes plus prudent : repérez ses erreurs et corrigez-les avant que ça ne chauffe.</p>'
    +safeSvg(false)
-   +'<div class="offer">Ouvre le coffre et gagne : <b>'+esc(CONFIG.OFFER)+'</b></div>'
+   +'<div class="offer">Ouvrez le coffre et gagnez : <b>'+esc(CONFIG.OFFER)+'</b></div>'
    +'<p class="muted">4 pièces + 1 tableau piégé. Environ 5 minutes par niveau. Il faut au moins <b>'+pct(CONFIG.PASS_RATE)+' % de bonnes réponses</b> pour ouvrir le coffre. Ça se mérite !</p></div>'
    +'<button class="btn" data-act="hub">'+(started?'Reprendre la partie':'Entrer dans la maison')+'</button>'
    +'<details><summary>Conditions de l’offre</summary><p>'+esc(CONFIG.OFFER)+', dans un rayon de '+esc(CONFIG.OFFER_ZONE)+', valable '+CONFIG.VALID_DAYS+' jours à compter de la réception du code. Un code par foyer, non cumulable avec une autre offre. Jeu à but pédagogique : il ne remplace pas l’avis d’un électricien sur une installation réelle.</p></details>'
@@ -736,7 +736,7 @@ function renderHub(){
     var s=save.rooms[r.id];
     return '<button class="card room" data-act="play" data-id="'+r.id+'" style="cursor:pointer;font:inherit;color:inherit;animation-delay:'+(i*0.07).toFixed(2)+'s">'
       +'<span class="em">'+r.em+'</span><b>'+esc(r.name)+'</b>'
-      +(s?'<span class="tag ok">✔ '+s.correct+'/'+s.total+'</span><span class="muted">Rejouer pour t’améliorer</span>':'<span class="tag">À faire</span>')
+      +(s?'<span class="tag ok">✔ '+s.correct+'/'+s.total+'</span><span class="muted">Rejouer pour vous améliorer</span>':'<span class="tag">À faire</span>')
       +'</button>';
   }).join('');
   var st=coffreState(),a=accuracy(),total=ALL.some(function(r){return stat(r.id);});
@@ -744,21 +744,21 @@ function renderHub(){
   var bossLocked=n<ROOMS.length;
   var boss='<button class="card room" '+(bossLocked?'disabled':'')+' data-act="play" data-id="boss" style="cursor:'+(bossLocked?'not-allowed':'pointer')+';font:inherit;color:inherit;width:100%;opacity:'+(bossLocked?'.55':'1')+'">'
     +'<span class="row"><span class="em">🧨</span><span><b>Le boss : le tableau piégé</b><br><span class="muted">'+CONFIG.BOSS_SECONDS+' secondes, 5 défauts, pas d’indice</span></span></span>'
-    +(bossLocked?'<span class="tag lock">🔒 Il te manque '+(ROOMS.length-n)+' clé'+((ROOMS.length-n)>1?'s':'')+'</span>':(bossStat?'<span class="tag ok">✔ '+bossStat.correct+'/'+bossStat.total+' · Rejouer</span>':'<span class="tag">Prêt à affronter</span>'))
+    +(bossLocked?'<span class="tag lock">🔒 Il vous manque '+(ROOMS.length-n)+' clé'+((ROOMS.length-n)>1?'s':'')+'</span>':(bossStat?'<span class="tag ok">✔ '+bossStat.correct+'/'+bossStat.total+' · Rejouer</span>':'<span class="tag">Prêt à affronter</span>'))
     +'</button>';
   var meter=total?'<div><div class="row" style="justify-content:space-between"><b>Précision globale</b><b>'+pct(a)+' %</b></div><div class="meter" aria-label="Précision"><i style="width:'+pct(a)+'%"></i><u style="left:'+pct(CONFIG.PASS_RATE)+'%"></u></div><p class="muted" style="margin-top:6px">Objectif : '+pct(CONFIG.PASS_RATE)+' % pour ouvrir le coffre.</p></div>':'';
   var coffre='';
   if(st.kind==='done'){
     coffre='<div class="card center stack">'+safeSvg(true)+'<b>Coffre ouvert !</b><button class="btn green" data-act="showcode">Revoir mon code</button></div>';
   }else if(st.kind==='open'){
-    coffre='<div class="card center stack">'+safeSvg(false)+'<b>'+pct(st.acc)+' % : le coffre est à toi !</b><button class="btn green" data-act="claim">Ouvrir le coffre 🔓</button></div>';
+    coffre='<div class="card center stack">'+safeSvg(false)+'<b>'+pct(st.acc)+' % : le coffre est à vous !</b><button class="btn green" data-act="claim">Ouvrir le coffre 🔓</button></div>';
   }else if(st.kind==='low'){
-    coffre='<div class="card center stack">'+safeSvg(false)+'<b>Presque ! Il te faut '+pct(CONFIG.PASS_RATE)+' %, tu es à '+pct(st.acc)+' %.</b><p class="muted">Rejoue une pièce (la nouvelle note remplace l’ancienne) pour gagner des points.</p></div>';
+    coffre='<div class="card center stack">'+safeSvg(false)+'<b>Presque ! Il vous faut '+pct(CONFIG.PASS_RATE)+' %, vous êtes à '+pct(st.acc)+' %.</b><p class="muted">Rejouez une pièce (la nouvelle note remplace l’ancienne) pour gagner des points.</p></div>';
   }else{
-    coffre='<div class="card center stack">'+safeSvg(false)+'<b>'+esc(CONFIG.OFFER)+'</b><p class="muted">'+(st.kind==='keys'?'Récupère les 4 clés pour accéder au boss.':'Réussis le boss pour tenter d’ouvrir le coffre.')+'</p></div>';
+    coffre='<div class="card center stack">'+safeSvg(false)+'<b>'+esc(CONFIG.OFFER)+'</b><p class="muted">'+(st.kind==='keys'?'Récupérez les 4 clés pour accéder au boss.':'Réussissez le boss pour tenter d’ouvrir le coffre.')+'</p></div>';
   }
   main('<div class="pad stack">'
-    +'<div class="row"><div style="width:56px;height:56px;flex:none">'+gege('ok')+'</div><p style="margin:0"><b>Gégé :</b> « Fais les 4 pièces dans l’ordre que tu veux, puis affronte mon tableau. Il paraît que c’est mon chef-d’œuvre. »</p></div>'
+    +'<div class="row"><div style="width:56px;height:56px;flex:none">'+gege('ok')+'</div><p style="margin:0"><b>Gégé :</b> « Faites les 4 pièces dans l’ordre que vous voulez, puis affrontez mon tableau. Il paraît que c’est mon chef-d’œuvre. »</p></div>'
     +'<div class="keys" aria-label="Clés">'+keys+'</div>'
     +'<div class="grid">'+cards+'</div>'
     +boss+meter+coffre
@@ -902,11 +902,11 @@ function win(){
     if(a>=CONFIG.PASS_RATE){
       modal('<div class="big">🎉</div><h2 class="center">Tableau réparé !</h2><p class="center">Précision globale : <b>'+pct(a)+' %</b>. Le coffre s’ouvre !</p><button class="btn green" data-act="claim">Ouvrir le coffre 🔓</button>');
     }else{
-      modal('<div class="big">😅</div><h2 class="center">Tableau réparé… mais pas assez !</h2><p class="center">Précision globale : <b>'+pct(a)+' %</b>. Il t’en faut <b>'+pct(CONFIG.PASS_RATE)+' %</b>. Rejoue des pièces pour te rattraper : la nouvelle note remplace l’ancienne.</p><button class="btn" data-act="hub">Retour à la maison</button><div style="height:12px"></div><button class="btn ghost" data-act="checklist">Recevoir le guide NF C 15-100 (PDF)</button>');
+      modal('<div class="big">😅</div><h2 class="center">Tableau réparé… mais pas assez !</h2><p class="center">Précision globale : <b>'+pct(a)+' %</b>. Il vous en faut <b>'+pct(CONFIG.PASS_RATE)+' %</b>. Rejouez des pièces pour vous rattraper : la nouvelle note remplace l’ancienne.</p><button class="btn" data-act="hub">Retour à la maison</button><div style="height:12px"></div><button class="btn ghost" data-act="checklist">Recevoir le guide NF C 15-100 (PDF)</button>');
     }
   }else{
     var all=keysCount()===ROOMS.length;
-    modal('<div class="big">🔑</div><h2 class="center">'+esc(r.name)+' sécurisée !</h2><p class="center">Score : <b>'+good+'/'+G.total+'</b>'+'. Gégé te remet une clé.'+(all?' Les 4 clés sont à toi : le boss t’attend !':'')+'</p><button class="btn green" data-act="hub">Retour à la maison</button>');
+    modal('<div class="big">🔑</div><h2 class="center">'+esc(r.name)+' sécurisée !</h2><p class="center">Score : <b>'+good+'/'+G.total+'</b>'+'. Gégé vous remet une clé.'+(all?' Les 4 clés sont à vous : le boss vous attend !':'')+'</p><button class="btn green" data-act="hub">Retour à la maison</button>');
   }
   if(!G.boss||accuracy()>=CONFIG.PASS_RATE)confettiDom();
 }
@@ -915,15 +915,15 @@ function lose(why){
   G.over=true;clearTimer();musStop();sfx('lose');
   var r=G.room;
   if(why==='time'){
-    modal('<div class="big">💥</div><h2 class="center">BOUM ! Temps écoulé</h2><p class="center">Gégé a remis le courant. Le tableau a fait un bruit que tu n’oublieras pas.</p><button class="btn" data-act="retry" data-id="'+r.id+'">Réessayer</button><div style="height:12px"></div><button class="btn ghost" data-act="hub">Retour à la maison</button>');
+    modal('<div class="big">💥</div><h2 class="center">BOUM ! Temps écoulé</h2><p class="center">Gégé a remis le courant. Le tableau a fait un bruit que vous n’oublierez pas.</p><button class="btn" data-act="retry" data-id="'+r.id+'">Réessayer</button><div style="height:12px"></div><button class="btn ghost" data-act="hub">Retour à la maison</button>');
   }else{
-    modal('<div class="big">😵</div><h2 class="center">Trois chocs, c’est fini !</h2><p class="center">Gégé a gagné la manche. Relis les explications et retente : ça ne prend que quelques minutes.</p><button class="btn" data-act="retry" data-id="'+r.id+'">Réessayer</button><div style="height:12px"></div><button class="btn ghost" data-act="hub">Retour à la maison</button>');
+    modal('<div class="big">😵</div><h2 class="center">Trois chocs, c’est fini !</h2><p class="center">Gégé a gagné la manche. Relisez les explications et retentez : ça ne prend que quelques minutes.</p><button class="btn" data-act="retry" data-id="'+r.id+'">Réessayer</button><div style="height:12px"></div><button class="btn ghost" data-act="hub">Retour à la maison</button>');
   }
   say('Haha ! Gégé 1 – 0.','ouch');
 }
 function leaveAsk(){
   if(!G||G.over){renderHub();return;}
-  modal('<h2>Quitter la pièce ?</h2><p>Ta progression dans cette pièce sera perdue.</p><button class="btn" data-act="stay">Rester</button><div style="height:12px"></div><button class="btn ghost" data-act="hub">Quitter</button>');
+  modal('<h2>Quitter la pièce ?</h2><p>Votre progression dans cette pièce sera perdue.</p><button class="btn" data-act="stay">Rester</button><div style="height:12px"></div><button class="btn ghost" data-act="hub">Quitter</button>');
 }
 
 /* =====================================================================
@@ -949,11 +949,11 @@ function sendLead(payload){
 function formHtml(mode){
   var promo=(mode==='promo');
   return '<form id="lead" novalidate autocomplete="on">'
-   +'<label>Ton nom<input name="name" autocomplete="name" required maxlength="80" placeholder="Prénom Nom"></label>'
-   +'<label>Ton email<input name="email" type="email" inputmode="email" autocomplete="email" required maxlength="120" placeholder="toi@exemple.fr"></label>'
-   +(promo?'<label>Ton téléphone'+(CONFIG.REQUIRE_PHONE?'':' (facultatif)')+'<input name="phone" type="tel" inputmode="tel" autocomplete="tel" '+(CONFIG.REQUIRE_PHONE?'required ':'')+'maxlength="20" placeholder="06 00 00 00 00"></label>'
-     +'<label>Ta commune<input name="commune" autocomplete="address-level2" required maxlength="80" placeholder="Pour vérifier la zone d’intervention"></label>'
-     +'<label>Ton projet (facultatif)<select name="need"><option value="">—</option><option>Dépannage</option><option>Mise aux normes</option><option>Remplacement du tableau</option><option>Rénovation / construction</option><option>Autre</option></select></label>':'')
+   +'<label>Votre nom<input name="name" autocomplete="name" required maxlength="80" placeholder="Prénom Nom"></label>'
+   +'<label>Votre email<input name="email" type="email" inputmode="email" autocomplete="email" required maxlength="120" placeholder="vous@exemple.fr"></label>'
+   +(promo?'<label>Votre téléphone'+(CONFIG.REQUIRE_PHONE?'':' (facultatif)')+'<input name="phone" type="tel" inputmode="tel" autocomplete="tel" '+(CONFIG.REQUIRE_PHONE?'required ':'')+'maxlength="20" placeholder="06 00 00 00 00"></label>'
+     +'<label>Votre commune<input name="commune" autocomplete="address-level2" required maxlength="80" placeholder="Pour vérifier la zone d’intervention"></label>'
+     +'<label>Votre projet (facultatif)<select name="need"><option value="">—</option><option>Dépannage</option><option>Mise aux normes</option><option>Remplacement du tableau</option><option>Rénovation / construction</option><option>Autre</option></select></label>':'')
    +'<div class="hp" aria-hidden="true"><label>Ne pas remplir<input name="website" tabindex="-1" autocomplete="off"></label></div>'
    +'<label class="chk"><input type="checkbox" name="consent" required><span>J’accepte que Elektron Électricité utilise ces informations pour me recontacter au sujet '+(promo?'de mon code et de mon projet':'de ce guide')+'. Je peux demander leur suppression à tout moment.</span></label>'
    +'<div class="err" id="err" role="alert"></div>'
@@ -963,15 +963,15 @@ function formHtml(mode){
 function validate(f,mode){
   var v=function(n){return (f.elements[n]&&f.elements[n].value||'').trim();};
   if(v('website'))return 'bot';
-  if(v('name').length<2)return 'Indique ton nom.';
+  if(v('name').length<2)return 'Indiquez votre nom.';
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v('email')))return 'Cet email ne semble pas valide.';
   if(mode==='promo'){
     var digits=v('phone').replace(/\D/g,'');
-    if(CONFIG.REQUIRE_PHONE&&digits.length<10)return 'Indique un numéro de téléphone valide (10 chiffres).';
+    if(CONFIG.REQUIRE_PHONE&&digits.length<10)return 'Indiquez un numéro de téléphone valide (10 chiffres).';
     if(!CONFIG.REQUIRE_PHONE&&v('phone')&&digits.length<10)return 'Ce numéro ne semble pas valide.';
-    if(v('commune').length<2)return 'Indique ta commune.';
+    if(v('commune').length<2)return 'Indiquez votre commune.';
   }
-  if(!f.elements.consent.checked)return 'Coche la case pour continuer.';
+  if(!f.elements.consent.checked)return 'Cochez la case pour continuer.';
   return '';
 }
 function renderLead(mode){
@@ -979,7 +979,7 @@ function renderLead(mode){
   var promo=(mode==='promo');
   main('<div class="pad stack"><div class="row"><div style="width:64px;height:64px;flex:none">'+gege('ok')+'</div><div>'
     +'<h2>'+(promo?'Le coffre s’ouvre !':'Le guide NF C 15-100')+'</h2></div></div>'
-    +'<p>'+(promo?'Bravo, tu as battu Gégé. Dis-nous où envoyer ton code <b>'+esc(CONFIG.OFFER.toLowerCase())+'</b>.':'Le guide illustré des points clés de la norme NF C 15-100 pour un logement. Où doit-on te l’envoyer ?')+'</p>'
+    +'<p>'+(promo?'Bravo, vous avez battu Gégé. Dites-nous où envoyer votre code <b>'+esc(CONFIG.OFFER.toLowerCase())+'</b>.':'Le guide illustré des points clés de la norme NF C 15-100 pour un logement. Où doit-on vous l’envoyer ?')+'</p>'
     +formHtml(mode)
     +(promo?'':'<button class="btn ghost" data-act="hub">Retour</button>')
     +'</div>');
@@ -1013,7 +1013,7 @@ function renderLead(mode){
 }
 function renderChecklistDone(ok){
   main('<div class="pad stack center"><div class="big">📄</div><h2>Merci !</h2>'
-   +'<p>Voici le guide. Garde-le sous la main avant ton prochain bricolage électrique.</p>'
+   +'<p>Voici le guide. Gardez-le sous la main avant votre prochain bricolage électrique.</p>'
    +'<a class="btn green" style="text-decoration:none;display:block" href="'+esc(CONFIG.CHECKLIST_URL)+'" download>Télécharger le guide (PDF)</a>'
    +'<button class="btn ghost" data-act="hub">Retour à la maison</button></div>');
 }
@@ -1030,9 +1030,9 @@ function renderCode(){
   var canShare=!!navigator.share;
   main('<div class="pad stack center"><div class="hero"><div class="gege">'+gege('ouch')+'</div></div>'
    +'<h2>Gégé est battu. Respect.</h2>'
-   +'<p>Ton code <b>'+esc(CONFIG.OFFER.toLowerCase())+'</b> :</p>'
+   +'<p>Votre code <b>'+esc(CONFIG.OFFER.toLowerCase())+'</b> :</p>'
    +'<div class="code" id="codebox">'+esc(l.code)+'</div>'
-   +'<p class="muted">'+(expired?'⚠️ Ce code a expiré le ':'Valable jusqu’au ')+esc(fmtDate(exp))+'. Rayon : '+esc(CONFIG.OFFER_ZONE)+'. Un code par foyer, sur un 1er devis signé. Fais-en une capture d’écran !'+(l.sent===false?'<br><b>Ton code est enregistré sur cet appareil. Si tu ne reçois pas de nouvelles, rappelle-nous avec ce code.</b>':'')+'</p>'
+   +'<p class="muted">'+(expired?'⚠️ Ce code a expiré le ':'Valable jusqu’au ')+esc(fmtDate(exp))+'. Rayon : '+esc(CONFIG.OFFER_ZONE)+'. Un code par foyer, sur un 1er devis signé. Faites-en une capture d’écran !'+(l.sent===false?'<br><b>Votre code est enregistré sur cet appareil. Si vous ne recevez pas de nouvelles, rappelez-nous avec ce code.</b>':'')+'</p>'
    +'<button class="btn green" data-act="copy">Copier le code</button>'
    +contact
    +(canShare?'<button class="btn ghost" data-act="share">Défier un ami 💪</button>':'')
@@ -1069,10 +1069,10 @@ var ACT={
     }catch(e){selectCode();}
   },
   share:function(){
-    try{navigator.share({title:'La Maison Piégée',text:'J’ai battu Gégé le Bricoleur du Dimanche. À ton tour ?',url:location.href}).catch(function(){});}catch(e){}
+    try{navigator.share({title:'La Maison Piégée',text:'J’ai battu Gégé le Bricoleur du Dimanche. À votre tour ?',url:location.href}).catch(function(){});}catch(e){}
   },
   resetAsk:function(){
-    modal('<h2>Recommencer ?</h2><p>Tes pièces et ta note seront effacées. Ton code promo, s’il existe, est conservé.</p><button class="btn" data-act="stay">Annuler</button><div style="height:12px"></div><button class="btn red" data-act="resetDo">Tout recommencer</button>');
+    modal('<h2>Recommencer ?</h2><p>Vos pièces et votre note seront effacées. Votre code promo, s’il existe, est conservé.</p><button class="btn" data-act="stay">Annuler</button><div style="height:12px"></div><button class="btn red" data-act="resetDo">Tout recommencer</button>');
   },
   resetDo:function(){save.rooms={};save.boss=null;persist();renderHub();}
 };
