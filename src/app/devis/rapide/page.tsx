@@ -255,7 +255,7 @@ export default function DevisRapidePage() {
         {erreur && <p className="text-sm text-red-700 mt-3" role="alert">{erreur}</p>}
       </div>
 
-      <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] md:bottom-0 inset-x-0 z-40 bg-white/95 backdrop-blur border-t border-ink-200 px-4 py-3 md:pl-56">
+      <div className="fixed bottom-[calc(3.75rem+env(safe-area-inset-bottom))] md:bottom-0 left-0 right-0 md:left-56 z-40 bg-white/95 backdrop-blur border-t border-ink-200 px-4 py-3">
         <div className="max-w-3xl mx-auto flex items-center justify-between gap-3">
           <div className="text-sm">
             <div className="font-semibold text-ink-900">{eur(totaux.total)}</div>
