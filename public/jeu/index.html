@@ -10,14 +10,16 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#1C1917;color:var(--ink);
   font-family:ui-rounded,"SF Pro Rounded","Arial Rounded MT Bold","Trebuchet MS",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
-#app{position:relative;max-width:480px;margin:0 auto;height:100vh;height:100dvh;background:var(--cream);display:flex;flex-direction:column;overflow:hidden}
+#app{position:relative;max-width:480px;margin:0 auto;height:100vh;height:100dvh;height:var(--h,100dvh);background:var(--cream);display:flex;flex-direction:column;overflow:hidden}
+html,body{overflow:hidden;overscroll-behavior:none}
+@media (min-width:900px){#app{max-width:560px;box-shadow:0 0 0 3px #000,0 0 60px rgba(0,0,0,.5)}}
 .top{flex:none;display:flex;align-items:center;gap:10px;background:#1C1917;color:#fff;padding:6px 12px;padding-top:max(6px,env(safe-area-inset-top))}
 .logo{width:64px;height:46px;object-fit:cover;mix-blend-mode:lighten;flex:none}
 .ttl{flex:1;font-weight:900;letter-spacing:.3px;font-size:15px;line-height:1.1}
 .ttl small{display:block;font-weight:600;font-size:11px;opacity:.65;letter-spacing:1.5px;text-transform:uppercase}
 #hud{font-size:17px;white-space:nowrap}
-#main{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden}
-.pad{padding:16px}
+#main{flex:1;min-height:0;display:flex;flex-direction:column;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y}
+.pad{padding:16px;padding-bottom:max(28px,calc(env(safe-area-inset-bottom) + 20px))}
 h1,h2,h3{margin:0;line-height:1.1}
 h1{font-size:30px;font-weight:900}
 h2{font-size:22px;font-weight:900}
@@ -60,7 +62,7 @@ details summary{cursor:pointer;font-weight:700}
 .meter u{position:absolute;top:-2px;bottom:-2px;width:3px;background:var(--ink)}
 /* game */
 .game{flex:1;min-height:0;display:flex;flex-direction:column}
-.stage{flex:1;min-height:0;position:relative;background:#cfe9f0}
+.stage{flex:1;min-height:200px;position:relative;background:#cfe9f0}
 .stage svg{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .hit{fill:transparent;cursor:pointer}
 .hit[data-done]{pointer-events:none}
@@ -95,7 +97,7 @@ details summary{cursor:pointer;font-weight:700}
 #layer:empty{display:none}
 .veil{position:absolute;inset:0;background:rgba(28,25,23,.55);display:flex;align-items:flex-end;z-index:10;animation:fade .2s}
 @keyframes fade{from{opacity:0}to{opacity:1}}
-.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--cream);border:3px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;padding:16px;padding-bottom:max(18px,env(safe-area-inset-bottom));animation:up .25s ease-out}
+.sheet{width:100%;max-height:92%;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;background:var(--cream);border:3px solid var(--ink);border-bottom:0;border-radius:24px 24px 0 0;padding:16px;padding-bottom:max(18px,env(safe-area-inset-bottom));animation:up .25s ease-out}
 @keyframes up{from{transform:translateY(40px)}to{transform:none}}
 .qtag{display:inline-block;font-size:12px;font-weight:900;background:var(--ink);color:var(--yellow);border-radius:999px;padding:3px 10px;margin-bottom:8px;letter-spacing:.5px}
 .q{font-size:17px;font-weight:800;margin-bottom:12px}
@@ -166,6 +168,20 @@ input:focus,select:focus{outline:3px solid var(--blue);outline-offset:1px}
 @keyframes hurry{from{filter:brightness(1)}to{filter:brightness(1.45)}}
 @media (prefers-reduced-motion:reduce){*{animation-duration:.01ms!important;animation-iteration-count:1!important}}
 </style>
+<script>
+(function(){
+  // Hauteur réellement visible, recalculée à chaque changement (barres Safari, rotation, zoom, clavier).
+  function setH(){
+    var vv=window.visualViewport;if(vv&&vv.scale>1.02)return; /* zoom par pincement : on ne touche à rien */
+    var h=Math.round(vv?vv.height:window.innerHeight);
+    if(h>0)document.documentElement.style.setProperty('--h',h+'px');
+  }
+  setH();
+  window.addEventListener('resize',setH);
+  window.addEventListener('orientationchange',function(){setTimeout(setH,150);});
+  if(window.visualViewport){window.visualViewport.addEventListener('resize',setH);}
+})();
+</script>
 </head>
 <body>
 <noscript><p style="color:#fff;padding:20px">Ce jeu a besoin de JavaScript pour fonctionner.</p></noscript>

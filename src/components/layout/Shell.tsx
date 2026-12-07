@@ -206,7 +206,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
   }, [path]);
 
   return (
-    <div className="flex h-dvh overflow-hidden">
+    <div className="flex h-[100vh] supports-[height:100dvh]:h-dvh overflow-hidden">
       {/* ── Sidebar desktop ── */}
       <aside className="hidden md:flex flex-col w-56 bg-ink-900 shrink-0">
         <div className="flex items-center gap-3 px-4 py-4 border-b border-ink-700">
@@ -274,7 +274,7 @@ export default function Shell({ children }: { children: React.ReactNode }) {
       )}
 
       {/* ── Main ── */}
-      <main className="flex-1 overflow-y-auto md:pt-0 pt-14 pb-20 md:pb-0 bg-ink-50">
+      <main className="flex-1 min-w-0 min-h-0 overflow-y-auto overscroll-contain md:pt-0 pt-14 pb-[calc(6rem+env(safe-area-inset-bottom))] md:pb-6 bg-ink-50">
         {children}
       </main>
 
