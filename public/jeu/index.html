@@ -180,6 +180,21 @@ input:focus,select:focus{outline:3px solid var(--blue);outline-offset:1px}
   window.addEventListener('resize',setH);
   window.addEventListener('orientationchange',function(){setTimeout(setH,150);});
   if(window.visualViewport){window.visualViewport.addEventListener('resize',setH);}
+  // PC : la molette et le clavier font défiler le jeu où que soit la souris (même sur les bords sombres de la page).
+  function cible(){return document.querySelector('.sheet')||document.getElementById('main');}
+  function dansDefilable(t){for(var e=t;e&&e!==document.body;e=e.parentElement){if(e.id==='main'||(e.classList&&e.classList.contains('sheet')))return true;}return false;}
+  window.addEventListener('wheel',function(ev){
+    if(ev.ctrlKey||dansDefilable(ev.target))return;
+    var c=cible();if(!c)return;
+    var k=ev.deltaMode===1?32:1;c.scrollTop+=ev.deltaY*k;ev.preventDefault();
+  },{passive:false});
+  window.addEventListener('keydown',function(ev){
+    var t=ev.target,tag=t&&t.tagName;if(tag==='INPUT'||tag==='TEXTAREA'||tag==='SELECT'||ev.ctrlKey||ev.metaKey||ev.altKey)return;
+    var c=cible();if(!c)return;
+    var pas={ArrowDown:60,ArrowUp:-60,PageDown:c.clientHeight*0.9,PageUp:-c.clientHeight*0.9,End:1e6,Home:-1e6}[ev.key];
+    if(pas===undefined)return;
+    c.scrollTop+=pas;ev.preventDefault();
+  });
 })();
 </script>
 </head>
