@@ -93,6 +93,11 @@ p{margin:0 0 10px;line-height:1.45}
 .tgl.on{background:var(--ink);border-color:var(--ink);color:#fff}
 .more{display:block;width:100%;text-align:left;background:#fff;border:2px dashed var(--ink3);border-radius:16px;padding:12px 14px;font-weight:800;font-size:15px;min-height:56px;margin:6px 0 10px}
 .more small{display:block;font-weight:500;color:var(--ink5);font-size:12.5px;line-height:1.3;margin-top:2px}
+.plan{width:100%;height:auto;max-height:40vh;background:#fff;border:2px solid var(--ink2);border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none;display:block}
+.plan .pr{cursor:grab}.plan .pr.bad rect{fill:#fecaca}
+.pbar{display:flex;gap:8px;margin-top:10px}
+.pbar button{flex:1;min-height:50px;border-radius:14px;border:2px solid var(--ink3);background:#fff;font-weight:800;font-size:14px;padding:0 8px;line-height:1.15}
+.pbar button[disabled]{opacity:.4}
 .alert{margin:-2px 0 10px;background:var(--warnbg);color:#78350F;border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35}
 .note{background:#fff;border:1px dashed var(--ink3);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink7);line-height:1.4;margin-bottom:12px}
 .rec{background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:12px;margin-bottom:8px}
@@ -236,7 +241,33 @@ function warnings(r){
  }
  return w;
 }
-function roomDims(r){return ROOMS[r.type].sz[r.size];}
+function roomDims(r){var d=ROOMS[r.type].sz[r.size];return r.rot?[d[1],d[0]]:[d[0],d[1]];}
+/* Disposition : r.pos = {x,z} en mètres (coin haut-gauche), r.rot = pivotée de 90°. */
+function rectOf(r,q){var d=roomDims(r);q=q||r.pos||{x:0,z:0};return {x:q.x,z:q.z,w:d[0],d:d[1]};}
+function hit(a,b){return a.x<b.x+b.w-.01&&a.x+a.w>b.x+.01&&a.z<b.z+b.d-.01&&a.z+a.d>b.z+.01;}
+function collides(r,q,rs){var a=rectOf(r,q);return rs.some(function(o){return o!==r&&o.pos&&hit(a,rectOf(o));});}
+function snap5(v){return Math.round(v*2)/2;}
+/* Rangement « en étagères » (disposition automatique). */
+function shelf(rs){
+ var maxW=11,gap=.5,x=0,z=0,rowD=0;
+ rs.forEach(function(r){var d=roomDims(r);if(x>0&&x+d[0]>maxW){x=0;z+=rowD+gap;rowD=0;}r.pos={x:x,z:z};x+=d[0]+gap;rowD=Math.max(rowD,d[1]);});
+}
+/* Première place libre, au plus près des pièces déjà posées. */
+function findFree(r,rs){
+ var others=rs.filter(function(o){return o!==r&&o.pos;});
+ if(!others.length)return {x:0,z:0};
+ var d=roomDims(r),cx=0,cz=0,best=null,bs=1e9,c=[];
+ others.forEach(function(o){var q=rectOf(o);cx+=q.x+q.w/2;cz+=q.z+q.d/2;});cx/=others.length;cz/=others.length;
+ others.forEach(function(o){var q=rectOf(o);[[q.x+q.w+.5,q.z],[q.x,q.z+q.d+.5],[q.x-d[0]-.5,q.z],[q.x,q.z-d[1]-.5]].forEach(function(a){c.push({x:a[0],z:a[1]});});});
+ c.forEach(function(a){if(collides(r,a,others))return;var sc=Math.hypot(a.x+d[0]/2-cx,a.z+d[1]/2-cz);if(sc<bs){bs=sc;best=a;}});
+ return best||{x:Math.max.apply(null,others.map(function(o){var q=rectOf(o);return q.x+q.w;}))+.5,z:0};
+}
+function ensurePos(rs){
+ if(rs.length&&rs.every(function(r){return !r.pos;})){shelf(rs);return;}
+ rs.forEach(function(r){if(!r.pos)r.pos=findFree(r,rs);});
+}
+/* Après un changement de taille ou de sens : si la pièce en chevauche une autre, on lui trouve une place libre. */
+function settle(r){if(r.pos&&collides(r,r.pos,S.rooms))r.pos=findFree(r,S.rooms);}
 function roomArea(r){var d=roomDims(r);return Math.round(d[0]*d[1]);}
 
 /* ================= État ================= */
@@ -252,7 +283,7 @@ function roomName(r){
 function addRoom(type){
  var r={id:++S.uid,type:type,size:1,items:{},exist:{},touched:{}};
  applyDefaults(r);
- S.rooms.push(r);
+ S.rooms.push(r);ensurePos(S.rooms);
 }
 function removeLast(type){
  for(var i=S.rooms.length-1;i>=0;i--){if(S.rooms[i].type===type){S.rooms.splice(i,1);break;}}
@@ -272,7 +303,7 @@ function applyDefaults(r){
   v=Math.max(0,v);if(v>0)it[k]=v;else delete it[k];
  });
 }
-function setSize(r,sz){r.size=sz;applyDefaults(r);}
+function setSize(r,sz){r.size=sz;applyDefaults(r);settle(r);}
 function hasExist(r){return Object.keys(r.exist||{}).some(function(k){return r.exist[k]>0;});}
 
 /* ================= 3D ================= */
@@ -310,11 +341,7 @@ var gl={ok:false};
  function glowTex(){if(texCache.glow)return texCache.glow;texCache.glow=ctex(64,64,function(g){var gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,240,170,.9)');gr.addColorStop(1,'rgba(255,220,120,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});return texCache.glow;}
  function dispose(o){o.traverse(function(n){if(n.geometry)n.geometry.dispose();var m=n.material;if(m){(Array.isArray(m)?m:[m]).forEach(function(x){if(x.map&&x.userData&&x.userData.own)x.map.dispose();x.dispose();});}});}
  function clearWorld(){while(world.children.length){var c=world.children[0];world.remove(c);dispose(c);}}
- function layout(rs){
-  var maxW=11,gap=.7,x=0,z=0,rowD=0,out=[];
-  rs.forEach(function(r){var d=roomDims(r);if(x>0&&x+d[0]>maxW){x=0;z+=rowD+gap;rowD=0;}out.push({x:x,z:z,w:d[0],d:d[1]});x+=d[0]+gap;rowD=Math.max(rowD,d[1]);});
-  return out;
- }
+ function layout(rs){ensurePos(rs);return rs.map(function(r){var q=rectOf(r);return {x:q.x,z:q.z,w:q.w,d:q.d};});}
  function slots(L,r){
   /* positions des appareils muraux : murs N, W, E, S dans cet ordre */
   var walls=[{n:'N',len:L.w,ox:L.x,oz:L.z,dx:1,dz:0,nx:0,nz:1},{n:'W',len:L.d,ox:L.x,oz:L.z,dx:0,dz:1,nx:1,nz:0},{n:'E',len:L.d,ox:L.x+L.w,oz:L.z,dx:0,dz:1,nx:-1,nz:0},{n:'S',len:L.w,ox:L.x,oz:L.z+L.d,dx:1,dz:0,nx:0,nz:-1}];
@@ -502,8 +529,69 @@ function renderProjet(p){
  };});
 }
 function roomCount(t){return S.rooms.filter(function(r){return r.type===t;}).length;}
+function viewSeg(){
+ return '<div class="seg" role="group" aria-label="Affichage"><button data-v="pick" class="'+(S.arr?'':'on')+'" aria-pressed="'+!S.arr+'">1. Choisir les pièces</button><button data-v="plan" class="'+(S.arr?'on':'')+'" aria-pressed="'+!!S.arr+'">2. Organiser le plan</button></div>';
+}
+function bindSeg(p){p.querySelectorAll('.seg [data-v]').forEach(function(b){b.onclick=function(){S.arr=b.dataset.v==='plan';renderKeep();};});}
+function hex6(n){return '#'+('000000'+n.toString(16)).slice(-6);}
+function renderPlan(p){
+ var rs=S.rooms;ensurePos(rs);
+ if(!rs.some(function(r){return r.id===S.sel;}))S.sel=rs[rs.length-1].id;
+ var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
+ rs.forEach(function(r){var q=rectOf(r);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x+q.w);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z+q.d);});
+ var vw=Math.max(x1-x0+3,11),vh=Math.max(z1-z0+3,7),vx=(x0+x1)/2-vw/2,vz=(z0+z1)/2-vh/2;
+ var g='';
+ for(var gx=Math.ceil(vx);gx<vx+vw;gx++)g+='<line x1="'+gx+'" y1="'+vz+'" x2="'+gx+'" y2="'+(vz+vh)+'" stroke="#EFEDEA" stroke-width=".04"/>';
+ for(var gz=Math.ceil(vz);gz<vz+vh;gz++)g+='<line x1="'+vx+'" y1="'+gz+'" x2="'+(vx+vw)+'" y2="'+gz+'" stroke="#EFEDEA" stroke-width=".04"/>';
+ rs.forEach(function(r,i){
+  var q=rectOf(r),on=r.id===S.sel,nm=roomName(r),fs=Math.max(.3,Math.min(.5,q.w/(nm.length*.6)));
+  g+='<g class="pr" data-i="'+i+'" transform="translate('+q.x+' '+q.z+')"><rect width="'+q.w+'" height="'+q.d+'" rx=".12" fill="'+hex6(ROOMS[r.type].col)+'" stroke="#1C1917" stroke-width="'+(on?.14:.06)+'"/>'
+   +'<text x="'+q.w/2+'" y="'+(q.d/2-.05)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#1C1917" font-family="system-ui,sans-serif" style="pointer-events:none">'+ROOMS[r.type].ico+' '+esc(nm)+'</text>'
+   +'<text x="'+q.w/2+'" y="'+(q.d/2+.4)+'" text-anchor="middle" font-size=".32" fill="#44403C" font-family="system-ui,sans-serif" style="pointer-events:none">'+String(q.w).replace('.',',')+' × '+String(q.d).replace('.',',')+' m</text></g>';
+ });
+ p.innerHTML=viewSeg()+'<p class="mut" style="margin:0 0 8px"><b>Glissez chaque pièce</b> pour la placer comme chez vous.</p>'
+  +'<svg class="plan" id="plan" viewBox="'+vx+' '+vz+' '+vw+' '+vh+'" role="img" aria-label="Plan de vos pièces">'+g+'</svg>'
+  +'<div class="pbar"><button id="bRot">↻ Pivoter la pièce</button><button id="bAuto">Placement automatique</button></div>';
+ bindSeg(p);
+ var n=rs.length;
+ setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext">Continuer ('+n+' pièce'+(n>1?'s':'')+')</button>');
+ $('#bBack').onclick=function(){go(1);};
+ $('#bNext').onclick=function(){S.cur=0;S.mode='';go(3);};
+ $('#bRot').onclick=function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];if(!r)return;r.rot=!r.rot;settle(r);save();renderKeep();};
+ $('#bAuto').onclick=function(){shelf(rs);save();renderKeep();};
+ var svg=$('#plan'),drag=null;
+ function pt(e){var m=svg.getScreenCTM().inverse(),q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(m);}
+ svg.addEventListener('pointerdown',function(e){
+  var gEl=e.target.closest&&e.target.closest('.pr');if(!gEl)return;
+  var r=rs[+gEl.dataset.i],a=pt(e);
+  drag={r:r,g:gEl,sx:a.x,sz:a.y,ox:r.pos.x,oz:r.pos.z,moved:false};
+  S.sel=r.id;try{svg.setPointerCapture(e.pointerId);}catch(x){}
+  svg.querySelectorAll('.pr rect').forEach(function(el){el.setAttribute('stroke-width',.06);});gEl.querySelector('rect').setAttribute('stroke-width',.14);
+  e.preventDefault();
+ });
+ svg.addEventListener('pointermove',function(e){
+  if(!drag)return;
+  var a=pt(e),r=drag.r,d=roomDims(r),nx=snap5(drag.ox+a.x-drag.sx),nz=snap5(drag.oz+a.y-drag.sz);
+  /* aimant : se coller aux bords des autres pièces */
+  var bx=.3,bz=.3,mx=nx,mz=nz;
+  rs.forEach(function(o){if(o===r)return;var q=rectOf(o);
+   [q.x+q.w,q.x-d[0],q.x,q.x+q.w-d[0]].forEach(function(c){if(Math.abs(c-nx)<bx){bx=Math.abs(c-nx);mx=c;}});
+   [q.z+q.d,q.z-d[1],q.z,q.z+q.d-d[1]].forEach(function(c){if(Math.abs(c-nz)<bz){bz=Math.abs(c-nz);mz=c;}});
+  });
+  var np={x:mx,z:mz},bad=collides(r,np,rs);
+  drag.g.classList.toggle('bad',bad);
+  if(!bad){r.pos=np;drag.g.setAttribute('transform','translate('+np.x+' '+np.z+')');drag.moved=true;}
+ });
+ function end(){
+  if(!drag)return;var mv=drag.moved;drag=null;
+  if(mv)save();renderKeep();
+ }
+ svg.addEventListener('pointerup',end);svg.addEventListener('pointercancel',end);
+}
 function renderRooms(p){
- p.innerHTML='<h2>Quelles pièces sont concernées ?</h2><p class="mut">Touchez une pièce pour l’ajouter. Vous voyez la maquette se construire au-dessus.</p><div class="grid" id="rg">'
+ if(S.rooms.length<2)S.arr=false;
+ if(S.arr){renderPlan(p);return;}
+ p.innerHTML=(S.rooms.length>1?viewSeg():'')+'<h2>Quelles pièces sont concernées ?</h2><p class="mut">Touchez une pièce pour l’ajouter. Vous voyez la maquette se construire au-dessus.</p><div class="grid" id="rg">'
  +ROOM_ORDER.map(function(t){
   var n=roomCount(t),d=ROOMS[t];
   return '<div class="rc'+(n?' on':'')+'" data-t="'+t+'">'+(n?'':'<button class="tap" data-add="'+t+'" aria-label="Ajouter : '+d.l+'"></button>')+'<span class="em">'+d.ico+'</span><b>'+d.l+'</b>'+(d.hint?'<span class="mut" style="font-size:12px;line-height:1.25">'+d.hint+'</span>':'')
@@ -511,6 +599,7 @@ function renderRooms(p){
  }).join('')+'</div>';
  var n=S.rooms.length;
  setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext"'+(n?'':' disabled')+'>Continuer'+(n?' ('+n+' pièce'+(n>1?'s':'')+')':'')+'</button>');
+ bindSeg(p);
  $('#bBack').onclick=function(){go(1);};
  $('#bNext').onclick=function(){S.cur=0;S.mode='';go(3);};
  p.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(e){e.stopPropagation();addRoom(b.dataset.add);S.cur=S.rooms.length-1;save();renderKeep();};});
