@@ -111,6 +111,7 @@ with attendues(t, c) as (values
     ('demandes_client', 'id'),
     ('demandes_client', 'nom'),
     ('demandes_client', 'photos'),
+    ('demandes_client', 'plan_installation'),
     ('demandes_client', 'statut'),
     ('demandes_client', 'telephone'),
     ('demandes_client', 'type_travaux'),
