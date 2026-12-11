@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { descriptionInstallation, nettoyerPieces, MAX_PIECES, MAX_QTE } from "@/lib/installation-lead";
+import { descriptionInstallation, nettoyerPieces, nettoyerPlan, MAX_PIECES, MAX_QTE } from "@/lib/installation-lead";
 
 describe("nettoyerPieces", () => {
   it("refuse tout ce qui n'est pas un tableau", () => {
@@ -56,5 +56,29 @@ describe("descriptionInstallation", () => {
     expect(d).not.toContain("Email");
     expect(d).not.toContain("Précision");
     expect(d.split("\n")[0]).toBe("Outil 3D « Préparez votre installation »");
+  });
+});
+
+describe("nettoyerPlan", () => {
+  it("garde les pièces valides, arrondit à 2 décimales", () => {
+    const r = nettoyerPlan([{ nom: "Séjour", type: "sejour", x: 0, z: 0.004, w: 4.5, d: 4.555 }]);
+    expect(r).toEqual({ v: 1, pieces: [{ nom: "Séjour", type: "sejour", x: 0, z: 0, w: 4.5, d: 4.56 }] });
+  });
+  it("écarte type inconnu, mesures hors bornes, valeurs non numériques et pièces sans nom", () => {
+    expect(nettoyerPlan([
+      { nom: "A", type: "cave", x: 0, z: 0, w: 3, d: 3 },
+      { nom: "B", type: "autre", x: 0, z: 0, w: 0.1, d: 3 },
+      { nom: "C", type: "autre", x: "0", z: 0, w: 3, d: 3 },
+      { nom: "", type: "autre", x: 0, z: 0, w: 3, d: 3 },
+      { nom: "D", type: "autre", x: 0, z: 0, w: 3, d: 99 },
+      null,
+    ])).toBeNull();
+  });
+  it("renvoie null si ce n'est pas un tableau", () => {
+    expect(nettoyerPlan({})).toBeNull();
+    expect(nettoyerPlan(undefined)).toBeNull();
+  });
+  it("retire les retours à la ligne du nom d'une pièce « Autre »", () => {
+    expect(nettoyerPlan([{ nom: "Atelier\nX", type: "autre", x: 1, z: 1, w: 3, d: 3 }])?.pieces[0].nom).toBe("Atelier X");
   });
 });

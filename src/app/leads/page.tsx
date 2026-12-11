@@ -13,6 +13,8 @@ import {
 import { useRouter } from "next/navigation";
 import { cn, echecSupabase } from "@/lib/utils";
 import { copierPhotosVersClient, messageBilanPhotos } from "@/lib/photos-lead";
+import { niveauxDepuisPlanInstallation } from "@/lib/plan-depuis-installation";
+import { creerProjet, modifierProjet } from "@/lib/projets";
 
 const STATUT_LABEL: Record<StatutDemande, string> = {
   nouveau: "Nouveau",
@@ -137,6 +139,18 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
       // Le client est créé : on avertit sans bloquer la suite, la demande restera simplement « non convertie »
       echecSupabase(errConversion, "Marquage de la demande comme convertie");
 
+      // Plan dessiné par le client (outil /mon-installation) : repris dans un projet du client, pièces placées et mesurées.
+      // Sans blocage : si ça échoue, la conversion reste valable et le plan reste lisible dans la demande.
+      const niveauxPlan = niveauxDepuisPlanInstallation(demande.plan_installation);
+      if (niveauxPlan) {
+        try {
+          const projetPlan = await creerProjet(client.id, "Mon installation", demande.adresse_chantier);
+          if (!projetPlan || !(await modifierProjet(projetPlan.id, { maison_config: JSON.stringify({ niveaux: niveauxPlan }) }))) {
+            console.error("Plan du client non repris dans le projet.");
+          }
+        } catch (e) { console.error("Reprise du plan du client :", e); }
+      }
+
       // Les photos du client suivent dans sa fiche (copie : elles restent même si la demande est supprimée plus tard).
       if (demande.photos.length > 0) {
         const bilan = await copierPhotosVersClient(supabase, session.user.id, client.id, demande.id, demande.photos).catch(() => null);
@@ -252,6 +266,13 @@ function LeadCard({ demande, onRefresh }: { demande: DemandeClient; onRefresh: (
               <div className="bg-ink-50 rounded-xl px-3 py-2.5 text-sm text-ink-700 leading-relaxed">
                 {demande.description}
               </div>
+            )}
+
+            {niveauxDepuisPlanInstallation(demande.plan_installation) && (
+              <p className="text-xs text-ink-600">
+                📐 Plan dessiné par le client joint ({niveauxDepuisPlanInstallation(demande.plan_installation)![0].pieces.length} pièces, avec positions et mesures) :
+                {demande.statut === "converti" ? " repris dans le projet « Mon installation »." : " il sera repris dans le plan VoltApp à la conversion en client."}
+              </p>
             )}
 
             {demande.disponibilites && (

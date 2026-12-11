@@ -290,6 +290,8 @@ export interface DemandeClient {
   disponibilites?: string;
   client_id?: string;
   user_id: string;
+  // JSON du plan dessiné par le client (outil /mon-installation) — migration 023 ; absent tant qu'elle n'est pas exécutée.
+  plan_installation?: string | null;
 }
 
 // Un projet = un logement / chantier d'un client. Porte son propre plan de circuits

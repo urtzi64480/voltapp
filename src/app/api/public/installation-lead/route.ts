@@ -6,7 +6,7 @@ import { createClient } from "@supabase/supabase-js";
 import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
 import { notifierProprietaire } from "@/lib/push-serveur";
 import { notifDemandeDevis } from "@/lib/push-evenements";
-import { descriptionInstallation, nettoyerPieces } from "@/lib/installation-lead";
+import { descriptionInstallation, nettoyerPieces, nettoyerPlan } from "@/lib/installation-lead";
 
 // UUID Elektron — même exception que jeu-lead, middleware.ts et la page d'accueil publique.
 const USER_ID = "d506c94e-40c7-4bcd-a48c-97e86f4ea7c0";
@@ -26,6 +26,7 @@ export async function POST(req: NextRequest) {
   const message = txt(body.message, 600);
   const projet = PROJETS.includes(txt(body.projet, 40)) ? txt(body.projet, 40) : "";
   const pieces = nettoyerPieces(body.rooms);
+  const plan = nettoyerPlan(body.plan);
 
   if (!nom || telephone.replace(/\D/g, "").length < 10 || !commune || (email && !EMAIL_RE.test(email)) || body.consent !== true || pieces.length === 0) {
     return NextResponse.json({ error: "Champs requis manquants." }, { status: 400 });
@@ -45,7 +46,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Trop d'envois récents. Réessayez dans quelques minutes ou appelez-nous directement." }, { status: 429 });
   }
 
-  const { error: insErr } = await supabase.from("demandes_client").insert({
+  const ligne = {
     user_id: USER_ID,
     statut: "nouveau",
     nom,
@@ -55,7 +56,14 @@ export async function POST(req: NextRequest) {
     type_travaux: ["Outil 3D – installation"],
     description: descriptionInstallation(projet, pieces, email, message),
     photos: [],
-  });
+  };
+  const avecPlan: Record<string, unknown> = plan ? { ...ligne, plan_installation: JSON.stringify(plan) } : ligne;
+  let { error: insErr } = await supabase.from("demandes_client").insert(avecPlan);
+  // Migration 023 pas encore exécutée (colonne absente) : on enregistre quand même la demande, sans le plan.
+  if (insErr && plan && /plan_installation/.test(`${insErr.message} ${insErr.details ?? ""}`)) {
+    console.error("Colonne demandes_client.plan_installation absente (migration 023) : demande enregistrée sans le plan.");
+    ({ error: insErr } = await supabase.from("demandes_client").insert(ligne));
+  }
 
   if (insErr) {
     console.error("Erreur insertion demande outil installation:", insErr);

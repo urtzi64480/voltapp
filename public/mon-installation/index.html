@@ -98,6 +98,11 @@ p{margin:0 0 10px;line-height:1.45}
 .pbar{display:flex;gap:8px;margin-top:10px}
 .pbar button{flex:1;min-height:50px;border-radius:14px;border:2px solid var(--ink3);background:#fff;font-weight:800;font-size:14px;padding:0 8px;line-height:1.15}
 .pbar button[disabled]{opacity:.4}
+.dims{display:flex;gap:8px;align-items:flex-end}
+.dims>div{flex:1}.dims .x{padding-bottom:16px;font-weight:800;color:var(--ink5)}
+label.f2{display:block;font-size:13px;color:var(--ink5);margin-bottom:2px}
+.selbox{background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:4px 14px 14px;margin-top:12px}
+.selbox b{display:block;margin-top:10px;font-size:15px}
 .alert{margin:-2px 0 10px;background:var(--warnbg);color:#78350F;border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35}
 .note{background:#fff;border:1px dashed var(--ink3);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink7);line-height:1.4;margin-bottom:12px}
 .rec{background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:12px;margin-bottom:8px}
@@ -204,13 +209,12 @@ var ROOMS={
  wc:{l:'WC',ico:'🚽',sz:[[1.2,1.6],[1.2,1.6],[1.2,1.6]],items:['inter','lum','prise'],more:['extr','det','spot','appl'],col:0xd8d0e6},
  bureau:{l:'Bureau',ico:'💻',sz:[[2.5,2.5],[3,3],[3.5,3.5]],items:['prise','inter','lum','rj45','vr','rad'],more:['usb','vent','spot','appl','vv','dim','clim','det','thermo'],col:0xe6d2b8},
  buanderie:{l:'Buanderie',ico:'🧺',sz:[[2,2],[2.5,2.5],[3,3]],items:['prise','inter','lum','lave','sl'],more:['cesi','frigo','conge','extr','spot','rad','det'],col:0xcfd9e0},
- garage:{l:'Garage',ico:'🚗',sz:[[3,5.5],[3.5,6],[5,6]],items:['prise','inter','lum','borne','pg'],more:['conge','frigo','cesi','det','spot','rj45','cam'],col:0xcfcfcf},
- cave:{l:'Cave / combles',ico:'📦',hint:'Cave, grenier, sous-sol',sz:[[2.5,3],[3,4],[4,5]],items:['prise','inter','lum'],more:['det','spot','conge','cesi','vmc','rj45','daaf'],col:0xd4cdc3},
+ garage:{l:'Garage',ico:'🚗',sz:[[3,5.5],[3.5,6],[5,6]],items:['prise','inter','lum','borne','pg'],more:['tableau','conge','frigo','cesi','det','spot','rj45','cam'],col:0xcfcfcf},
  ext:{l:'Extérieur',ico:'🌳',sz:[[3,3],[4,4],[5,5]],items:['prise_ext','lum','inter','portail'],more:['det','visio','cam','store','borne','spa','piscine','arros','abri'],col:0xbcd9a8},
- tech:{l:'Tableau & technique',lab:'Technique',ico:'⚡',hint:'Tableau, chauffe-eau, VMC, chauffage…',sz:[[2.5,2.5],[2.5,2.5],[2.5,2.5]],items:['tableau','terre','cesi','vmc','pac','thermo'],more:['solaire','domo','alarme','visio','daaf','cam','rj45'],col:0xd9d9d9}
+ autre:{l:'Autre pièce',lab:'Autre',ico:'➕',hint:'Vous choisissez le nom : atelier, cellier, véranda…',sz:[[3,3],[4,4],[5,5]],items:['prise','inter','lum'],more:['det','spot','appl','vv','dim','usb','vent','rad','clim','pch','rj45','vr','daaf','extr','frigo','conge','lave','sl','cesi','vmc','tableau','terre','pac','thermo','alarme','visio','cam','domo','solaire'],col:0xe3dcc8}
 };
 function allItems(t){return ROOMS[t].items.concat(ROOMS[t].more||[]);}
-var ROOM_ORDER=['entree','couloir','sejour','cuisine','chambre','sdb','wc','bureau','buanderie','garage','cave','ext','tech'];
+var ROOM_ORDER=['entree','couloir','sejour','cuisine','chambre','sdb','wc','bureau','buanderie','garage','ext','autre'];
 var SIZE_LBL=['Petite','Moyenne','Grande'];
 /* Minimum prévu (cases cochées d'office pour « Je rénove » / « Je construis »). */
 function defaults(type,size){
@@ -221,7 +225,7 @@ function defaults(type,size){
  if(type==='cuisine'){d.prise_pt=4;d.prise=2;d.four=1;d.plaque=1;}
  if(type==='sdb')d.prise=1;
  if(type==='wc'){}
- if(type==='ext'||type==='tech'){d={};}
+ if(type==='ext'){d={};}
  return d;
 }
 /* Avertissements doux : jamais bloquants. Retourne {itemKey:texte}. */
@@ -235,13 +239,13 @@ function warnings(r){
  if(t==='sejour'){var n=[5,5,8][r.size];if(q('prise')<n)w.prise='Pour un séjour de cette taille, la norme demande au moins '+n+' prises (1 par 4 m², 5 au minimum).';}
  if(t==='chambre'&&q('prise')<3)w.prise='La norme demande au moins 3 prises dans une chambre.';
  if(t==='sdb'&&q('prise')<1)w.prise='La norme demande au moins 1 prise dans une salle de bains.';
- if(t!=='ext'&&t!=='tech'){
+ if(t!=='ext'){
   if(q('lum')+q('spot')+q('appl')<1)w.lum='La norme demande au moins un point lumineux par pièce.';
   if(q('inter')+q('vv')<1)w.inter='Il faut au moins un interrupteur pour commander la lumière.';
  }
  return w;
 }
-function roomDims(r){var d=ROOMS[r.type].sz[r.size];return r.rot?[d[1],d[0]]:[d[0],d[1]];}
+function roomDims(r){var d=r.dim?[r.dim.w,r.dim.d]:ROOMS[r.type].sz[r.size];return r.rot?[d[1],d[0]]:[d[0],d[1]];}
 /* Disposition : r.pos = {x,z} en mètres (coin haut-gauche), r.rot = pivotée de 90°. */
 function rectOf(r,q){var d=roomDims(r);q=q||r.pos||{x:0,z:0};return {x:q.x,z:q.z,w:d[0],d:d[1]};}
 function hit(a,b){return a.x<b.x+b.w-.01&&a.x+a.w>b.x+.01&&a.z<b.z+b.d-.01&&a.z+a.d>b.z+.01;}
@@ -274,9 +278,10 @@ function roomArea(r){var d=roomDims(r);return Math.round(d[0]*d[1]);}
 var S={more:{},step:0,projet:'',rooms:[],cur:0,uid:0,contact:{name:'',phone:'',commune:'',email:'',msg:'',consent:false},sending:false,sent:false,err:''};
 var PROJETS={renove:'Je rénove',construis:'Je construis',ajoute:'J’ajoute un équipement'};
 function save(){try{localStorage.setItem(KEY,JSON.stringify({step:S.step,projet:S.projet,rooms:S.rooms,cur:S.cur,uid:S.uid,contact:{name:S.contact.name,phone:S.contact.phone,commune:S.contact.commune,email:S.contact.email,msg:S.contact.msg}}));}catch(e){}}
-function loadSaved(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.rooms&&s.rooms.length&&s.projet)return s;}catch(e){}return null;}
+function loadSaved(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.rooms&&s.rooms.length&&s.projet){s.rooms.forEach(function(r){if(!ROOMS[r.type]){r.nom=r.nom||'Pièce';r.type='autre';}});return s;}}catch(e){}return null;}
 function clearSaved(){try{localStorage.removeItem(KEY);}catch(e){}}
 function roomName(r){
+ if(r.nom&&String(r.nom).trim())return String(r.nom).trim();
  var same=S.rooms.filter(function(x){return x.type===r.type;});
  return ROOMS[r.type].l+(same.length>1?' '+(same.indexOf(r)+1):'');
 }
@@ -303,7 +308,7 @@ function applyDefaults(r){
   v=Math.max(0,v);if(v>0)it[k]=v;else delete it[k];
  });
 }
-function setSize(r,sz){r.size=sz;applyDefaults(r);settle(r);}
+function setSize(r,sz){r.size=sz;r.dim=null;applyDefaults(r);settle(r);}
 function hasExist(r){return Object.keys(r.exist||{}).some(function(k){return r.exist[k]>0;});}
 
 /* ================= 3D ================= */
@@ -402,7 +407,7 @@ var gl={ok:false};
    var fc=new THREE.Color(def.col);if(focus&&!active)fc.lerp(new THREE.Color(0xe6e6e6),.55);
    var fm=new THREE.MeshLambertMaterial({color:fc});
    var fl=new THREE.Mesh(new THREE.PlaneGeometry(L.w,L.d),fm);fl.rotation.x=-Math.PI/2;fl.position.set(L.x+L.w/2,0,L.z+L.d/2);world.add(fl);
-   var lbm=new THREE.MeshBasicMaterial({map:labelTex(def.lab||def.l),transparent:true,depthWrite:false});lbm.userData.own=true;var lb=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),lbm);lb.rotation.x=-Math.PI/2;lb.position.set(L.x+L.w/2,.012,L.z+L.d/2);world.add(lb);
+   var lbm=new THREE.MeshBasicMaterial({map:labelTex(r.nom&&String(r.nom).trim()?String(r.nom).trim().slice(0,16):(def.lab||def.l)),transparent:true,depthWrite:false});lbm.userData.own=true;var lb=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),lbm);lb.rotation.x=-Math.PI/2;lb.position.set(L.x+L.w/2,.012,L.z+L.d/2);world.add(lb);
    var wc=new THREE.Color(def.col).lerp(new THREE.Color(0xffffff),.8);
    // murs tournés vers l'intérieur (face avant seulement) : les murs proches de la caméra disparaissent
    var wN=new THREE.Mesh(new THREE.PlaneGeometry(L.w,H),new THREE.MeshLambertMaterial({color:wc}));wN.position.set(L.x+L.w/2,H/2,L.z);world.add(wN);
@@ -529,6 +534,27 @@ function renderProjet(p){
  };});
 }
 function roomCount(t){return S.rooms.filter(function(r){return r.type===t;}).length;}
+function fmtM(v){return String(Math.round(v*10)/10).replace('.',',');}
+function nameHtml(r,pfx){
+ return r.type==='autre'?'<label class="f" for="'+pfx+'nm">Nom de la pièce</label><input type="text" id="'+pfx+'nm" maxlength="30" value="'+esc(r.nom||'')+'" placeholder="Ex. : atelier, cellier, véranda…">':'';
+}
+function dimHtml(r,pfx){
+ var b=ROOMS[r.type].sz[r.size],w=r.dim?r.dim.w:b[0],l=r.dim?r.dim.d:b[1];
+ return '<label class="f">Mesures de la pièce <small>(facultatif, en mètres)</small></label><div class="dims"><div><label class="f2" for="'+pfx+'w">Largeur</label><input type="text" inputmode="decimal" id="'+pfx+'w" value="'+fmtM(w)+'" aria-label="Largeur en mètres"></div><span class="x">×</span><div><label class="f2" for="'+pfx+'d">Longueur</label><input type="text" inputmode="decimal" id="'+pfx+'d" value="'+fmtM(l)+'" aria-label="Longueur en mètres"></div></div>';
+}
+function bindDim(r,pfx,after){
+ var nm=$('#'+pfx+'nm');
+ if(nm){nm.addEventListener('input',function(){r.nom=nm.value;save();});nm.addEventListener('change',function(){r.nom=nm.value.trim();save();after();});}
+ function rd(id){return parseFloat(($('#'+id).value||'').replace(',','.'));}
+ function apply(){
+  var b=ROOMS[r.type].sz[r.size],w=rd(pfx+'w'),d=rd(pfx+'d');
+  if(!(w>=.8&&w<=20))w=r.dim?r.dim.w:b[0];
+  if(!(d>=.8&&d<=20))d=r.dim?r.dim.d:b[1];
+  r.dim=(Math.abs(w-b[0])<.001&&Math.abs(d-b[1])<.001)?null:{w:Math.round(w*10)/10,d:Math.round(d*10)/10};
+  settle(r);save();after();
+ }
+ ['w','d'].forEach(function(k){$('#'+pfx+k).addEventListener('change',apply);});
+}
 function viewSeg(){
  return '<div class="seg" role="group" aria-label="Affichage"><button data-v="pick" class="'+(S.arr?'':'on')+'" aria-pressed="'+!S.arr+'">1. Choisir les pièces</button><button data-v="plan" class="'+(S.arr?'on':'')+'" aria-pressed="'+!!S.arr+'">2. Organiser le plan</button></div>';
 }
@@ -551,8 +577,10 @@ function renderPlan(p){
  });
  p.innerHTML=viewSeg()+'<p class="mut" style="margin:0 0 8px"><b>Glissez chaque pièce</b> pour la placer comme chez vous.</p>'
   +'<svg class="plan" id="plan" viewBox="'+vx+' '+vz+' '+vw+' '+vh+'" role="img" aria-label="Plan de vos pièces">'+g+'</svg>'
-  +'<div class="pbar"><button id="bRot">↻ Pivoter la pièce</button><button id="bAuto">Placement automatique</button></div>';
+  +'<div class="pbar"><button id="bRot">↻ Pivoter la pièce</button><button id="bAuto">Placement automatique</button></div>'
+  +(function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];return r?'<div class="selbox"><b>Pièce choisie : '+esc(roomName(r))+'</b>'+nameHtml(r,'p_')+dimHtml(r,'p_')+'</div>':'';})();
  bindSeg(p);
+ (function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];if(r)bindDim(r,'p_',renderKeep);})();
  var n=rs.length;
  setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext">Continuer ('+n+' pièce'+(n>1?'s':'')+')</button>');
  $('#bBack').onclick=function(){go(1);};
@@ -614,9 +642,11 @@ function renderEquip(p){
  function cnt(o){var n=0;Object.keys(o).forEach(function(k){n+=o[k]||0;});return n;}
  var tabs='<div class="tabs" id="tabs">'+S.rooms.map(function(x,i){return '<button class="tab'+(i===S.cur?' on':'')+'" data-i="'+i+'">'+ROOMS[x.type].ico+' '+esc(roomName(x))+'</button>';}).join('')+'</div>';
  var h=tabs+'<h2>'+def.ico+' '+esc(roomName(r))+'</h2>'+(S.rooms.length>1?'<p class="mut" style="margin-top:-6px">Pièce '+(S.cur+1)+' sur '+S.rooms.length+'</p>':'');
+ h+=nameHtml(r,'e_');
  if(def.sz[0][0]!==def.sz[2][0]||def.sz[0][1]!==def.sz[2][1]){
   h+='<h3>Taille de la pièce</h3><div class="chips">'+dims.map(function(d,i){return '<button class="chip'+(r.size===i?' on':'')+'" data-s="'+i+'">'+SIZE_LBL[i]+'<small>≈ '+Math.round(d[0]*d[1])+' m²</small></button>';}).join('')+'</div>';
  }
+ h+=dimHtml(r,'e_');
  h+='<h3>Équipements</h3>';
  if(S.projet!=='construis')h+='<div class="seg" role="group" aria-label="Type d’équipement"><button data-m="exist" class="'+(ex?'on':'')+'" aria-pressed="'+ex+'">Déjà en place<small>'+cnt(r.exist)+' indiqué'+(cnt(r.exist)>1?'s':'')+'</small></button><button data-m="add" class="'+(ex?'':'on')+'" aria-pressed="'+!ex+'">À ajouter<small>'+cnt(r.items)+' souhaité'+(cnt(r.items)>1?'s':'')+'</small></button></div>';
  if(ex)h+='<div class="note">Indiquez ce qui existe déjà dans cette pièce, même si vous n’y touchez pas. Si la pièce est vide, passez directement à « À ajouter ».</div>';
@@ -645,6 +675,7 @@ function renderEquip(p){
  p.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){S.cur=+b.dataset.i;S.mode='';save();render();$('#panel').scrollTop=0;};});
  var tb=$('#tabs'),on=tb&&tb.querySelector('.tab.on');if(on&&tb.scrollTo)tb.scrollTo({left:Math.max(0,on.offsetLeft-20)});
  p.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){S.mode=b.dataset.m;renderKeep();};});
+ bindDim(r,'e_',renderKeep);
  p.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){setSize(r,+b.dataset.s);save();renderKeep();};});
  function setQ(k,v){
   var o=ex?r.exist:r.items;v=Math.max(0,Math.min(30,v));
@@ -701,12 +732,14 @@ function validate(){
 }
 function send(){
  if(S.sending||!validate())return;
+ ensurePos(S.rooms);
  S.sending=true;$('#bSend').disabled=true;$('#bSend').textContent='Envoi en cours…';
  var c=S.contact,payload={
   projet:PROJETS[S.projet]||'',
   name:c.name.trim(),phone:c.phone.trim(),commune:c.commune.trim(),email:(c.email||'').trim(),message:(c.msg||'').trim(),consent:true,
   honeypot:($('#fh')||{}).value||'',loadedAt:LOADED_AT,
-  rooms:S.rooms.map(function(r){return {nom:roomName(r),taille:ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?SIZE_LBL[r.size]:'',items:itemsOf(r).map(function(i){return {l:i.l,s:i.s,q:i.q,e:i.e};})};})
+  plan:S.rooms.map(function(r){var q=rectOf(r);return {nom:roomName(r),type:r.type,x:q.x,z:q.z,w:q.w,d:q.d};}),
+  rooms:S.rooms.map(function(r){return {nom:roomName(r),taille:r.dim?fmtM(r.dim.w)+' × '+fmtM(r.dim.d)+' m':(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?SIZE_LBL[r.size]:''),items:itemsOf(r).map(function(i){return {l:i.l,s:i.s,q:i.q,e:i.e};})};})
  };
  fetch('/api/public/installation-lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
  .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})

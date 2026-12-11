@@ -71,3 +71,31 @@ export function descriptionInstallation(projet: string, pieces: PieceInstallatio
   if (email) lignes.push(`Email : ${email}`);
   return lignes.join("\n");
 }
+
+// ─── Plan (disposition des pièces) ───────────────────────────────────────────────────────────────
+// Le client organise ses pièces sur un plan (mètres, coin haut-gauche de chaque rectangle). Ce plan est enregistré avec
+// la demande (colonne demandes_client.plan_installation, JSON) puis repris dans le plan VoltApp à la conversion en client
+// (voir lib/plan-depuis-installation.ts).
+export const TYPES_PIECE_PLAN = ["entree", "couloir", "sejour", "cuisine", "chambre", "sdb", "wc", "bureau", "buanderie", "garage", "ext", "autre"] as const;
+export type TypePiecePlan = (typeof TYPES_PIECE_PLAN)[number];
+export interface PiecePlanClient { nom: string; type: TypePiecePlan; x: number; z: number; w: number; d: number }
+export interface PlanClient { v: 1; pieces: PiecePlanClient[] }
+
+const nb = (v: unknown, min: number, max: number): number | null =>
+  typeof v === "number" && Number.isFinite(v) && v >= min && v <= max ? Math.round(v * 100) / 100 : null;
+
+/** Plan reçu du navigateur → plan propre (bornes, types connus), ou null s'il n'y a rien d'exploitable. */
+export function nettoyerPlan(brut: unknown): PlanClient | null {
+  if (!Array.isArray(brut)) return null;
+  const pieces: PiecePlanClient[] = [];
+  for (const p of brut.slice(0, MAX_PIECES)) {
+    if (!p || typeof p !== "object") continue;
+    const o = p as Record<string, unknown>;
+    const nom = txt(o.nom, 40);
+    const type = (TYPES_PIECE_PLAN as readonly string[]).includes(o.type as string) ? (o.type as TypePiecePlan) : null;
+    const x = nb(o.x, -500, 500), z = nb(o.z, -500, 500), w = nb(o.w, 0.5, 30), d = nb(o.d, 0.5, 30);
+    if (!nom || !type || x === null || z === null || w === null || d === null) continue;
+    pieces.push({ nom, type, x, z, w, d });
+  }
+  return pieces.length ? { v: 1, pieces } : null;
+}
