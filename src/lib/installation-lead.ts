@@ -2,8 +2,8 @@
 // Mise en forme de la demande envoyée par l'outil « Préparez votre installation » (public/mon-installation/index.html).
 // Fonctions pures (testées dans tests/lib/installation-lead.test.ts) : la route API ne fait que valider puis enregistrer.
 
-export const MAX_PIECES = 12;
-export const MAX_LIGNES_PAR_PIECE = 20;
+export const MAX_PIECES = 30;
+export const MAX_LIGNES_PAR_PIECE = 40;
 export const MAX_QTE = 30;
 
 /** q = à ajouter, e = déjà en place (au moins l'un des deux ≥ 1). */
