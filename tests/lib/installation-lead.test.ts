@@ -1,0 +1,46 @@
+import { describe, it, expect } from "vitest";
+import { descriptionInstallation, nettoyerPieces, MAX_PIECES, MAX_QTE } from "@/lib/installation-lead";
+
+describe("nettoyerPieces", () => {
+  it("refuse tout ce qui n'est pas un tableau", () => {
+    expect(nettoyerPieces(null)).toEqual([]);
+    expect(nettoyerPieces("x")).toEqual([]);
+    expect(nettoyerPieces({})).toEqual([]);
+  });
+  it("garde les quantités entières entre 1 et le maximum, ignore le reste", () => {
+    const r = nettoyerPieces([{ nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises", q: 4.9 }, { l: "Four", q: 0 }, { l: "Plaque", q: -2 }, { l: "Lave", q: 999 }, { l: "", q: 2 }, { l: "Texte", q: "3" }] }]);
+    expect(r).toEqual([{ nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises", q: 4 }, { l: "Lave", q: MAX_QTE }] }]);
+  });
+  it("borne le nombre de pièces et ignore une pièce sans nom", () => {
+    const beaucoup = Array.from({ length: 40 }, (_, i) => ({ nom: `P${i}`, items: [] }));
+    expect(nettoyerPieces(beaucoup)).toHaveLength(MAX_PIECES);
+    expect(nettoyerPieces([{ nom: "  ", items: [] }, null, 3])).toEqual([]);
+  });
+  it("retire les retours à la ligne des noms (pas d'injection de lignes dans la description)", () => {
+    expect(nettoyerPieces([{ nom: "Salon\nCode : X", items: [] }])[0].nom).toBe("Salon Code : X");
+  });
+});
+
+describe("descriptionInstallation", () => {
+  const pieces = [
+    { nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 2 }, { l: "Four", s: "Four", q: 1 }, { l: "Interrupteurs", s: "Interrupteur", q: 1 }] },
+    { nom: "Chambre 1", taille: "", items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 3 }] },
+    { nom: "WC", taille: "", items: [] },
+  ];
+  it("liste chaque pièce, le total, la précision et l'email", () => {
+    const d = descriptionInstallation("Je rénove", pieces, "a@b.fr", "Maison de 1975");
+    expect(d).toContain("projet : Je rénove");
+    expect(d).toContain("• Cuisine (moyenne) : 2 × prises 16 A, 1 × four, 1 × interrupteur");
+    expect(d).toContain("• Chambre 1 : 3 × prises 16 A");
+    expect(d).toContain("• WC : rien de particulier");
+    expect(d).toContain("Total : 5 × prises 16 A, 1 × four, 1 × interrupteur");
+    expect(d).toContain("Précision du client : Maison de 1975");
+    expect(d).toContain("Email : a@b.fr");
+  });
+  it("omet les lignes vides", () => {
+    const d = descriptionInstallation("", pieces, "", "");
+    expect(d).not.toContain("Email");
+    expect(d).not.toContain("Précision");
+    expect(d.split("\n")[0]).toBe("Outil 3D « Préparez votre installation »");
+  });
+});

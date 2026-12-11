@@ -1,0 +1,550 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1C1917">
+<title>Préparez votre installation électrique — Elektron Électricité</title>
+<meta name="description" content="Composez vos pièces et vos équipements électriques en 3D en 2 minutes, puis recevez un chiffrage d’Elektron Électricité. Sans engagement.">
+<style>
+:root{--ink:#1C1917;--ink7:#44403C;--ink5:#78716C;--ink4:#A8A29E;--ink3:#D6D3D1;--ink2:#E7E5E4;--ink1:#F5F5F4;--ink0:#FAFAF9;--ok:#15803D;--warn:#B45309;--warnbg:#FEF3C7;--bad:#B91C1C}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--ink);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;overscroll-behavior:none}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer;border:0;touch-action:manipulation}
+#app{position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;background:var(--ink1);max-width:1100px;margin:0 auto;overflow:hidden}
+.top{flex:none;display:flex;align-items:center;gap:10px;background:var(--ink);color:#fff;padding:6px 14px;padding-top:max(6px,env(safe-area-inset-top))}
+.logo{width:64px;height:46px;object-fit:cover;mix-blend-mode:lighten;flex:none}
+.ttl{flex:1;font-weight:800;letter-spacing:.4px;font-size:15px;line-height:1.1}
+.ttl small{display:block;font-weight:600;font-size:11px;opacity:.65;letter-spacing:1.6px;text-transform:uppercase}
+.quit{color:#fff;opacity:.8;font-size:14px;text-decoration:none;padding:10px 4px}
+#prog{flex:none;background:#fff;border-bottom:1px solid var(--ink2);padding:8px 14px;display:flex;gap:6px;align-items:center}
+#prog .st{flex:1;font-size:12px;font-weight:700;color:var(--ink4);text-align:center}
+#prog .st i{display:block;height:4px;border-radius:2px;background:var(--ink2);margin-bottom:4px}
+#prog .st.on{color:var(--ink)}#prog .st.on i{background:var(--ink)}
+#prog .st.done{color:var(--ok)}#prog .st.done i{background:var(--ok)}
+#body{flex:1;min-height:0;display:flex;flex-direction:column}
+#stage{position:relative;flex:none;height:34vh;height:34dvh;min-height:210px;background:linear-gradient(#e8edf2,#d5dde5);touch-action:none}
+#c{position:absolute;inset:0;width:100%;height:100%;display:block}
+#hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--ink7);background:rgba(255,255,255,.8);padding:4px 9px;border-radius:99px;pointer-events:none}
+#stage.nogl{display:none}
+#side{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ink1)}
+#panel{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 12px}
+#foot{flex:none;display:flex;gap:10px;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--ink2)}
+@media (min-width:900px){
+ #body{flex-direction:row}
+ #stage{flex:1;height:auto;min-height:0}
+ #stage.nogl{display:none}
+ #side{flex:0 0 440px;border-left:1px solid var(--ink2)}
+}
+h1{margin:0 0 8px;font-size:27px;line-height:1.15;font-weight:900}
+h2{margin:0 0 6px;font-size:22px;line-height:1.2;font-weight:900}
+h3{margin:18px 0 8px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink5)}
+p{margin:0 0 10px;line-height:1.45}
+.mut{color:var(--ink5);font-size:14px}
+.btn{min-height:54px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;font-size:17px;padding:0 18px;flex:1}
+.btn[disabled]{opacity:.35;cursor:not-allowed}
+.btn.ghost{background:#fff;color:var(--ink);border:2px solid var(--ink3);flex:0 0 auto;min-width:96px;font-weight:700}
+.btn.light{background:#fff;color:var(--ink);border:2px solid var(--ink)}
+.list{display:flex;flex-direction:column;gap:8px;margin:14px 0}
+.li{display:flex;gap:12px;align-items:center;font-size:15px}
+.li b{font-size:22px;width:30px;text-align:center}
+.choice{display:flex;gap:14px;align-items:center;width:100%;text-align:left;background:#fff;border:2px solid var(--ink2);border-radius:18px;padding:16px;margin-bottom:10px;min-height:76px}
+.choice:active,.choice.on{border-color:var(--ink);background:#fff}
+.choice .em{font-size:34px;line-height:1;width:44px;text-align:center}
+.choice b{display:block;font-size:18px}
+.choice span.s{display:block;font-size:14px;color:var(--ink5);margin-top:2px;line-height:1.3}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rc{position:relative;background:#fff;border:2px solid var(--ink2);border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:6px;align-items:center;text-align:center;min-height:116px;justify-content:center}
+.rc.on{border-color:var(--ink)}
+.rc .em{font-size:32px;line-height:1}
+.rc b{font-size:16px}
+.rc .tap{position:absolute;inset:0;background:transparent;border-radius:18px}
+.qty{display:flex;align-items:center;gap:8px;position:relative;z-index:1}
+.qty button{width:46px;height:46px;border-radius:12px;background:var(--ink1);border:2px solid var(--ink3);font-size:24px;font-weight:800;line-height:1;color:var(--ink)}
+.qty button:active{background:var(--ink2)}
+.qty button[disabled]{opacity:.3}
+.qty output{min-width:30px;text-align:center;font-size:20px;font-weight:900;font-variant-numeric:tabular-nums}
+.tabs{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none;margin:0 -16px;padding-left:16px;padding-right:16px}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;background:#fff;border:2px solid var(--ink2);border-radius:99px;padding:9px 14px;font-weight:700;font-size:14px;white-space:nowrap}
+.tab.on{background:var(--ink);border-color:var(--ink);color:#fff}
+.chips{display:flex;gap:8px}
+.chip{flex:1;background:#fff;border:2px solid var(--ink2);border-radius:14px;padding:10px 6px;font-weight:800;font-size:14px;line-height:1.2;min-height:52px}
+.chip small{display:block;font-weight:600;color:var(--ink5);font-size:12px}
+.chip.on{border-color:var(--ink);background:var(--ink);color:#fff}
+.chip.on small{color:#d6d3d1}
+.row{display:flex;align-items:center;gap:12px;background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:10px 12px;margin-bottom:8px}
+.row.warn{border-color:#F59E0B}
+.row .em{font-size:26px;width:34px;text-align:center;flex:none}
+.row .lb{flex:1;min-width:0}
+.row .lb b{display:block;font-size:15px;line-height:1.2}
+.row .lb span{display:block;font-size:12.5px;color:var(--ink5);line-height:1.3;margin-top:2px}
+.alert{margin:-2px 0 10px;background:var(--warnbg);color:#78350F;border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35}
+.note{background:#fff;border:1px dashed var(--ink3);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink7);line-height:1.4;margin-bottom:12px}
+.rec{background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:12px;margin-bottom:8px}
+.rec b{font-size:15px}
+.rec .tg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.rec .tg span{background:var(--ink1);border-radius:8px;padding:4px 8px;font-size:13px}
+.rec .tg em{font-style:normal;color:var(--ink5);font-size:13px}
+label.f{display:block;font-size:14px;font-weight:700;margin:12px 0 4px}
+label.f small{font-weight:500;color:var(--ink5)}
+input[type=text],input[type=tel],input[type=email],textarea{width:100%;font-size:16px;padding:13px 12px;border:2px solid var(--ink3);border-radius:12px;background:#fff;min-height:50px}
+input:focus,textarea:focus{outline:none;border-color:var(--ink)}
+input.err{border-color:var(--bad)}
+.errmsg{color:var(--bad);font-size:13px;margin-top:4px}
+.chk{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px;line-height:1.4}
+.chk input{width:24px;height:24px;flex:none;margin:0;accent-color:var(--ink)}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
+.big{font-size:56px;text-align:center;margin:10px 0}
+.center{text-align:center}
+a.tel{color:var(--ink);font-weight:800}
+.wait{opacity:.6;pointer-events:none}
+</style>
+</head>
+<body>
+<div id="app">
+  <header class="top">
+    <img class="logo" alt="" src="/carte-nfc/logo.png">
+    <div class="ttl">ELEKTRON<small>Électricité</small></div>
+    <a class="quit" href="/">Quitter</a>
+  </header>
+  <nav id="prog" aria-label="Étapes"></nav>
+  <div id="body">
+    <div id="stage"><canvas id="c" aria-label="Maquette 3D de votre installation"></canvas><div id="hint">Glissez pour tourner</div></div>
+    <div id="side"><main id="panel" aria-live="polite"></main><footer id="foot"></footer></div>
+  </div>
+</div>
+<script src="/mon-installation/three.min.js"></script>
+<script>
+(function(){
+'use strict';
+var $=function(s){return document.querySelector(s);};
+function lc(s){return s.charAt(0).toLowerCase()+s.slice(1);}
+function esc(s){return String(s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+var LOADED_AT=Date.now();
+var KEY='elektron_installation_v1';
+
+/* ================= Données ================= */
+var ITEMS={
+ prise:{sg:'Prise 16 A',l:'Prises 16 A',ico:'🔌',h:.3,s:'Pour brancher lampes, chargeurs, appareils…'},
+ prise_pt:{sg:'Prise au-dessus du plan de travail',l:'Prises au-dessus du plan de travail',ico:'🔌',h:1.1,s:'Pour vos petits appareils de cuisine'},
+ inter:{sg:'Interrupteur',l:'Interrupteurs',ico:'🎚️',h:1.1,s:'Pour allumer et éteindre les lumières'},
+ lum:{sg:'Point lumineux',l:'Points lumineux',ico:'💡',s:'Les endroits où une lumière est fixée'},
+ rj45:{sg:'Prise réseau / TV',l:'Prises réseau / TV',ico:'🌐',h:.3,s:'Internet, box, télévision'},
+ vr:{sg:'Volet roulant électrique',l:'Volets roulants électriques',ico:'🪟',h:1.9,s:'Un par fenêtre ou porte-fenêtre'},
+ rad:{sg:'Radiateur électrique',l:'Radiateurs électriques',ico:'♨️',h:.5,s:'Chauffage, sèche-serviettes…',pw:.55,ph:.4},
+ four:{sg:'Four',l:'Four',ico:'🥘',h:.6,s:'Circuit dédié',ded:1},
+ plaque:{sg:'Plaque de cuisson',l:'Plaque de cuisson',ico:'🔥',h:.45,s:'Circuit dédié',ded:1},
+ lave:{sg:'Lave-linge',l:'Lave-linge',ico:'🫧',h:1.1,s:'Circuit dédié',ded:1},
+ lv:{sg:'Lave-vaisselle',l:'Lave-vaisselle',ico:'🍽️',h:.5,s:'Circuit dédié',ded:1},
+ sl:{sg:'Sèche-linge',l:'Sèche-linge',ico:'🧺',h:.9,s:'Circuit dédié',ded:1},
+ borne:{sg:'Borne de recharge voiture',l:'Borne de recharge voiture',ico:'🚗',h:1.2,s:'Circuit dédié',ded:1},
+ pg:{sg:'Porte de garage motorisée',l:'Porte de garage motorisée',ico:'🚪',h:2.0,s:'Circuit dédié',ded:1},
+ portail:{sg:'Portail motorisé',l:'Portail motorisé',ico:'🚧',h:.9,s:'Circuit dédié',ded:1},
+ prise_ext:{sg:'Prise extérieure',l:'Prises extérieures',ico:'🏡',h:.5,s:'Terrasse, jardin, façade'}
+};
+var PLATE={prise:['','#ffffff'],prise_pt:['PT','#dff0ff'],inter:['','#ffffff'],rj45:['RJ45','#d6e6ff'],vr:['VR','#ece3ff'],rad:['CHAUF.','#ffe0cc'],four:['FOUR','#ffd9a8'],plaque:['PLAQ.','#ffb9b1'],lave:['LAVE','#bfe9e4'],lv:['LV','#bfe9e4'],sl:['SÈCHE','#bfe9e4'],borne:['VE','#c9f0c9'],pg:['MOT.','#e5e5e5'],portail:['MOT.','#e5e5e5'],prise_ext:['EXT','#e3f1d6']};
+var ROOMS={
+ entree:{l:'Entrée',ico:'🚪',sz:[[2,2.5],[2.5,3],[3,4]],items:['prise','inter','lum','rad'],col:0xd9c7a3},
+ sejour:{l:'Séjour',ico:'🛋️',sz:[[3.5,3.5],[4.5,4.5],[6,5]],items:['prise','inter','lum','rj45','vr','rad'],col:0xe0c9a6},
+ cuisine:{l:'Cuisine',ico:'🍳',sz:[[2.8,3.2],[3.5,4],[4.5,4.5]],items:['prise_pt','prise','inter','lum','four','plaque','lave','lv','rj45','vr'],col:0xc9d6c3},
+ chambre:{l:'Chambre',ico:'🛏️',sz:[[3,3],[3.5,3.5],[4,4]],items:['prise','inter','lum','rj45','vr','rad'],col:0xa9c4de},
+ sdb:{l:'Salle de bains',ico:'🛁',sz:[[2,2],[2.5,2.5],[3,3]],items:['prise','inter','lum','lave','sl','rad','vr'],col:0xb8d8e0},
+ wc:{l:'WC',ico:'🚽',sz:[[1.2,1.6],[1.2,1.6],[1.2,1.6]],items:['inter','lum','prise'],col:0xd8d0e6},
+ bureau:{l:'Bureau',ico:'💻',sz:[[2.5,2.5],[3,3],[3.5,3.5]],items:['prise','inter','lum','rj45','vr','rad'],col:0xe6d2b8},
+ buanderie:{l:'Buanderie',ico:'🧺',sz:[[2,2],[2.5,2.5],[3,3]],items:['prise','inter','lum','lave','sl'],col:0xcfd9e0},
+ garage:{l:'Garage',ico:'🚗',sz:[[3,5.5],[3.5,6],[5,6]],items:['prise','inter','lum','borne','pg'],col:0xcfcfcf},
+ ext:{l:'Extérieur',ico:'🌳',sz:[[3,3],[4,4],[5,5]],items:['prise_ext','lum','inter','portail'],col:0xbcd9a8}
+};
+var ROOM_ORDER=['entree','sejour','cuisine','chambre','sdb','wc','bureau','buanderie','garage','ext'];
+var SIZE_LBL=['Petite','Moyenne','Grande'];
+/* Minimum prévu (cases cochées d'office pour « Je rénove » / « Je construis »). */
+function defaults(type,size){
+ var d={lum:1,inter:1};
+ if(type==='entree')d.prise=1;
+ if(type==='sejour')d.prise=[5,5,8][size];
+ if(type==='chambre')d.prise=3;
+ if(type==='cuisine'){d.prise_pt=4;d.prise=2;d.four=1;d.plaque=1;}
+ if(type==='sdb')d.prise=1;
+ if(type==='wc'){}
+ if(type==='ext'){d={};}
+ return d;
+}
+/* Avertissements doux : jamais bloquants. Retourne {itemKey:texte}. */
+function warnings(r){
+ var w={},it=r.items,t=r.type,q=function(k){return it[k]||0;};
+ if(t==='cuisine'){
+  if(q('prise_pt')<4)w.prise_pt='La norme NF C 15-100 demande 4 prises au-dessus du plan de travail.';
+  if(q('prise')+q('prise_pt')<6)w.prise='La norme demande 6 prises dans une cuisine (dont 4 au-dessus du plan de travail).';
+ }
+ if(t==='entree'&&q('prise')<1)w.prise='La norme demande au moins 1 prise dans l’entrée.';
+ if(t==='sejour'){var n=[5,5,8][r.size];if(q('prise')<n)w.prise='Pour un séjour de cette taille, la norme demande au moins '+n+' prises (1 par 4 m², 5 au minimum).';}
+ if(t==='chambre'&&q('prise')<3)w.prise='La norme demande au moins 3 prises dans une chambre.';
+ if(t==='sdb'&&q('prise')<1)w.prise='La norme demande au moins 1 prise dans une salle de bains.';
+ if(t!=='ext'){
+  if(q('lum')<1)w.lum='La norme demande au moins un point lumineux par pièce.';
+  if(q('inter')<1)w.inter='Il faut au moins un interrupteur pour commander la lumière.';
+ }
+ return w;
+}
+function roomDims(r){return ROOMS[r.type].sz[r.size];}
+function roomArea(r){var d=roomDims(r);return Math.round(d[0]*d[1]);}
+
+/* ================= État ================= */
+var S={step:0,projet:'',rooms:[],cur:0,uid:0,contact:{name:'',phone:'',commune:'',email:'',msg:'',consent:false},sending:false,sent:false,err:''};
+var PROJETS={renove:'Je rénove',construis:'Je construis',ajoute:'J’ajoute un équipement'};
+function save(){try{localStorage.setItem(KEY,JSON.stringify({step:S.step,projet:S.projet,rooms:S.rooms,cur:S.cur,uid:S.uid,contact:{name:S.contact.name,phone:S.contact.phone,commune:S.contact.commune,email:S.contact.email,msg:S.contact.msg}}));}catch(e){}}
+function loadSaved(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.rooms&&s.rooms.length&&s.projet)return s;}catch(e){}return null;}
+function clearSaved(){try{localStorage.removeItem(KEY);}catch(e){}}
+function roomName(r){
+ var same=S.rooms.filter(function(x){return x.type===r.type;});
+ return ROOMS[r.type].l+(same.length>1?' '+(same.indexOf(r)+1):'');
+}
+function addRoom(type){
+ var r={id:++S.uid,type:type,size:1,items:{},touched:{}};
+ if(S.projet!=='ajoute')r.items=defaults(type,1);
+ S.rooms.push(r);
+}
+function removeLast(type){
+ for(var i=S.rooms.length-1;i>=0;i--){if(S.rooms[i].type===type){S.rooms.splice(i,1);break;}}
+ if(S.cur>=S.rooms.length)S.cur=Math.max(0,S.rooms.length-1);
+}
+function setSize(r,sz){
+ r.size=sz;
+ if(S.projet!=='ajoute'){var d=defaults(r.type,sz);Object.keys(d).forEach(function(k){if(!r.touched[k])r.items[k]=d[k];});}
+}
+
+/* ================= 3D ================= */
+var gl={ok:false};
+(function init3D(){
+ if(typeof THREE==='undefined'){return;}
+ var renderer;
+ try{renderer=new THREE.WebGLRenderer({canvas:$('#c'),antialias:true});}catch(e){return;}
+ gl.ok=true;gl.THREE=THREE;
+ renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+ var scene=new THREE.Scene();scene.background=new THREE.Color(0xdde5ed);
+ var camera=new THREE.PerspectiveCamera(45,1,.1,200);
+ scene.add(new THREE.HemisphereLight(0xffffff,0xb9b2a4,.72));
+ var sun=new THREE.DirectionalLight(0xffffff,.38);sun.position.set(6,12,8);scene.add(sun);
+ var ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshLambertMaterial({color:0xd0d9e1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;scene.add(ground);
+ var world=new THREE.Group();scene.add(world);
+ var V3=THREE.Vector3,H=2.5;
+ var cam={tgt:new V3(3,.6,2),goalTgt:new V3(3,.6,2),rad:12,goalRad:12,az:.62,pol:.82,auto:true,t:0,minR:3,maxR:60};
+ var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
+ if(reduce)cam.auto=false;
+ var texCache={},keys={};
+ function ctex(w,h,fn){var c=document.createElement('canvas');c.width=w;c.height=h;fn(c.getContext('2d'));return new THREE.CanvasTexture(c);}
+ function plateTex(k){
+  if(texCache[k])return texCache[k];
+  var p=PLATE[k]||['',"#fff"];
+  texCache[k]=ctex(128,128,function(g){
+   g.fillStyle=p[1];g.fillRect(0,0,128,128);g.strokeStyle='#2b3440';g.lineWidth=8;g.strokeRect(4,4,120,120);g.fillStyle='#2b3440';g.strokeStyle='#2b3440';g.textAlign='center';g.textBaseline='middle';
+   if(k==='prise'||k==='prise_pt'){g.lineWidth=8;var cy=k==='prise_pt'?54:64;g.beginPath();g.arc(64,cy,32,0,Math.PI*2);g.stroke();g.fillRect(46,cy-6,10,14);g.fillRect(72,cy-6,10,14);if(k==='prise_pt'){g.font='bold 26px system-ui';g.fillText('PT',64,106);}}
+   else if(k==='inter'){g.fillRect(38,24,52,80);g.fillStyle='#fff';g.fillRect(44,30,40,34);g.fillStyle='#9aa7b4';g.fillRect(44,66,40,32);}
+   else{g.font='bold '+(p[0].length>4?30:40)+'px system-ui';g.fillText(p[0],64,64);}
+  });
+  return texCache[k];
+ }
+ function labelTex(txt){return ctex(256,64,function(g){g.fillStyle='#2b3440';g.font='bold 30px system-ui';g.textAlign='center';g.textBaseline='middle';g.fillText(txt,128,34);});}
+ function glowTex(){if(texCache.glow)return texCache.glow;texCache.glow=ctex(64,64,function(g){var gr=g.createRadialGradient(32,32,2,32,32,32);gr.addColorStop(0,'rgba(255,240,170,.9)');gr.addColorStop(1,'rgba(255,220,120,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);});return texCache.glow;}
+ function dispose(o){o.traverse(function(n){if(n.geometry)n.geometry.dispose();var m=n.material;if(m){(Array.isArray(m)?m:[m]).forEach(function(x){if(x.map&&x.userData&&x.userData.own)x.map.dispose();x.dispose();});}});}
+ function clearWorld(){while(world.children.length){var c=world.children[0];world.remove(c);dispose(c);}}
+ function layout(rs){
+  var maxW=11,gap=.7,x=0,z=0,rowD=0,out=[];
+  rs.forEach(function(r){var d=roomDims(r);if(x>0&&x+d[0]>maxW){x=0;z+=rowD+gap;rowD=0;}out.push({x:x,z:z,w:d[0],d:d[1]});x+=d[0]+gap;rowD=Math.max(rowD,d[1]);});
+  return out;
+ }
+ function slots(L,r){
+  /* positions des appareils muraux : murs N, W, E, S dans cet ordre */
+  var walls=[{n:'N',len:L.w,ox:L.x,oz:L.z,dx:1,dz:0,nx:0,nz:1},{n:'W',len:L.d,ox:L.x,oz:L.z,dx:0,dz:1,nx:1,nz:0},{n:'E',len:L.d,ox:L.x+L.w,oz:L.z,dx:0,dz:1,nx:-1,nz:0},{n:'S',len:L.w,ox:L.x,oz:L.z+L.d,dx:1,dz:0,nx:0,nz:-1}];
+  var list=[];
+  ROOMS[r.type].items.forEach(function(k){if(k==='lum')return;for(var i=0;i<(r.items[k]||0);i++)list.push(k);});
+  var per=[0,0,0,0],cap=walls.map(function(w){return Math.max(1,Math.floor((w.len-.8)/.45)+1);}),i,wi=0;
+  var asg=[];
+  list.forEach(function(k){
+   var w=(k==='prise_pt')?0:wi;
+   while(w<3&&per[w]>=cap[w])w++;
+   if(k!=='prise_pt'&&w>wi)wi=w;
+   if(w>3)w=3;
+   asg.push({k:k,w:w,idx:per[w]});per[w]++;
+  });
+  var tot=cap[0]+cap[1]+cap[2]+cap[3];
+  return asg.map(function(a,n){
+   var w=walls[a.w],c=per[a.w],f=(a.idx+.5)/c,u=.4+f*(w.len-.8);
+   var def=ITEMS[a.k],h=def.h+(n>=tot?.45*Math.floor(n/tot):0);
+   return {k:a.k,x:w.ox+w.dx*u+w.nx*.02,z:w.oz+w.dz*u+w.nz*.02,y:h,nx:w.nx,nz:w.nz};
+  });
+ }
+ function mkPlate(k,x,y,z,nx,nz){
+  var def=ITEMS[k],pw=def.pw||.26,ph=def.ph||pw;
+  var side=new THREE.MeshLambertMaterial({color:0xcfd6de}),front=new THREE.MeshLambertMaterial({map:plateTex(k)});
+  var g=new THREE.Group();var b=new THREE.Mesh(new THREE.BoxGeometry(pw,ph,.03),[side,side,side,side,front,side]);b.position.z=.015;g.add(b);
+  g.position.set(x,y,z);g.rotation.y=Math.atan2(nx,nz);return g;
+ }
+ function mkLamp(x,z){
+  var g=new THREE.Group();
+  var rose=new THREE.Mesh(new THREE.CylinderGeometry(.12,.12,.04,16),new THREE.MeshLambertMaterial({color:0xdcdcdc}));rose.position.y=.14;g.add(rose);
+  var bulb=new THREE.Mesh(new THREE.SphereGeometry(.17,16,12),new THREE.MeshLambertMaterial({color:0xfff3c4,emissive:0x665f33}));bulb.position.y=-.08;g.add(bulb);
+  var beam=new THREE.Mesh(new THREE.CylinderGeometry(.01,.01,2.3,6),new THREE.MeshBasicMaterial({color:0xffc61a,transparent:true,opacity:.28}));beam.position.y=-1.23;g.add(beam);
+  g.position.set(x,2.36,z);return g;
+ }
+ function lampPos(L,n){
+  var cols=Math.ceil(Math.sqrt(n*L.w/L.d)),rows=Math.ceil(n/cols),out=[];
+  for(var i=0;i<n;i++){var c=i%cols,r=Math.floor(i/cols);out.push([L.x+L.w*(c+.5)/cols,L.z+L.d*(r+.5)/rows]);}
+  return out;
+ }
+ gl.show=function(rs,cur,focus){
+  var lay=layout(rs),minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
+  var prev=keys;keys={};
+  clearWorld();
+  rs.forEach(function(r,ri){
+   var L=lay[ri],def=ROOMS[r.type],active=(cur===ri);
+   minX=Math.min(minX,L.x);maxX=Math.max(maxX,L.x+L.w);minZ=Math.min(minZ,L.z);maxZ=Math.max(maxZ,L.z+L.d);
+   var fc=new THREE.Color(def.col);if(focus&&!active)fc.lerp(new THREE.Color(0xe6e6e6),.55);
+   var fm=new THREE.MeshLambertMaterial({color:fc});
+   var fl=new THREE.Mesh(new THREE.PlaneGeometry(L.w,L.d),fm);fl.rotation.x=-Math.PI/2;fl.position.set(L.x+L.w/2,0,L.z+L.d/2);world.add(fl);
+   var lbm=new THREE.MeshBasicMaterial({map:labelTex(def.l),transparent:true,depthWrite:false});lbm.userData.own=true;var lb=new THREE.Mesh(new THREE.PlaneGeometry(1.7,.42),lbm);lb.rotation.x=-Math.PI/2;lb.position.set(L.x+L.w/2,.012,L.z+L.d/2);world.add(lb);
+   var wc=new THREE.Color(def.col).lerp(new THREE.Color(0xffffff),.8);
+   // murs tournés vers l'intérieur (face avant seulement) : les murs proches de la caméra disparaissent
+   var wN=new THREE.Mesh(new THREE.PlaneGeometry(L.w,H),new THREE.MeshLambertMaterial({color:wc}));wN.position.set(L.x+L.w/2,H/2,L.z);world.add(wN);
+   var wS=new THREE.Mesh(new THREE.PlaneGeometry(L.w,H),new THREE.MeshLambertMaterial({color:wc}));wS.rotation.y=Math.PI;wS.position.set(L.x+L.w/2,H/2,L.z+L.d);world.add(wS);
+   var wW=new THREE.Mesh(new THREE.PlaneGeometry(L.d,H),new THREE.MeshLambertMaterial({color:wc}));wW.rotation.y=Math.PI/2;wW.position.set(L.x,H/2,L.z+L.d/2);world.add(wW);
+   var wE=new THREE.Mesh(new THREE.PlaneGeometry(L.d,H),new THREE.MeshLambertMaterial({color:wc}));wE.rotation.y=-Math.PI/2;wE.position.set(L.x+L.w,H/2,L.z+L.d/2);world.add(wE);
+   [[L.x+L.w/2,L.z,L.w,0],[L.x+L.w/2,L.z+L.d,L.w,0],[L.x,L.z+L.d/2,L.d,1],[L.x+L.w,L.z+L.d/2,L.d,1]].forEach(function(c){
+    var cap=new THREE.Mesh(c[3]?new THREE.BoxGeometry(.1,.06,c[2]):new THREE.BoxGeometry(c[2],.06,.1),new THREE.MeshLambertMaterial({color:active?0x1c1917:0x8e9aa7}));cap.position.set(c[0],H,c[1]);world.add(cap);
+   });
+   if(r.type==='cuisine'){
+    var slab=new THREE.Mesh(new THREE.BoxGeometry(L.w-.3,.05,.6),new THREE.MeshLambertMaterial({color:0x6d7c90,transparent:true,opacity:.6}));slab.position.set(L.x+L.w/2,.9,L.z+.3);world.add(slab);
+   }
+   // appareils
+   slots(L,r).forEach(function(s,n){
+    var key=r.id+':'+s.k+':'+n,p=mkPlate(s.k,s.x,s.y,s.z,s.nx,s.nz);
+    if(!prev[key]&&gl.pop){p.scale.setScalar(.01);p.userData.pop=0;}
+    keys[key]=1;world.add(p);
+   });
+   var nl=r.items.lum||0;
+   lampPos(L,nl).forEach(function(c,n){
+    var key=r.id+':lum:'+n,p=mkLamp(c[0],c[1]);
+    if(!prev[key]&&gl.pop){p.scale.setScalar(.01);p.userData.pop=0;}
+    keys[key]=1;world.add(p);
+   });
+  });
+  gl.pop=true;
+  if(!rs.length){cam.goalTgt.set(0,.6,0);return;}
+  var asp=Math.max(.3,renderer.domElement.clientWidth/Math.max(1,renderer.domElement.clientHeight)),vf=45*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*asp);
+  function fit(x0,x1,z0,z1){var hd=Math.hypot(x1-x0,z1-z0)/2;return Math.max((hd*1.2+1)/Math.tan(Math.min(vf,hf)/2),6);}
+  if(focus&&rs[cur]){var L2=lay[cur];cam.goalTgt.set(L2.x+L2.w/2,.8,L2.z+L2.d/2);cam.goalRad=fit(L2.x,L2.x+L2.w,L2.z,L2.z+L2.d);}
+  else{cam.goalTgt.set((minX+maxX)/2,.6,(minZ+maxZ)/2);cam.goalRad=fit(minX,maxX,minZ,maxZ);}
+  cam.maxR=cam.goalRad*2.2;
+ };
+ /* interaction : glisser = tourner, pincer / molette = zoom */
+ var cv=renderer.domElement,ptrs=new Map(),pinch=0;
+ function pd(){var a=Array.from(ptrs.values());return Math.hypot(a[0].x-a[1].x,a[0].y-a[1].y);}
+ cv.addEventListener('pointerdown',function(e){try{cv.setPointerCapture(e.pointerId);}catch(x){}ptrs.set(e.pointerId,{x:e.clientX,y:e.clientY});cam.auto=false;$('#hint').style.display='none';if(ptrs.size===2)pinch=pd();});
+ cv.addEventListener('pointermove',function(e){var p=ptrs.get(e.pointerId);if(!p)return;var dx=e.clientX-p.x,dy=e.clientY-p.y;p.x=e.clientX;p.y=e.clientY;
+  if(ptrs.size===1){cam.az-=dx*.006;cam.pol=Math.max(.2,Math.min(1.45,cam.pol-dy*.005));}
+  else if(ptrs.size===2){var d=pd();if(pinch>0&&d>0){cam.rad=Math.max(cam.minR,Math.min(cam.maxR,cam.rad*pinch/d));cam.goalRad=cam.rad;}pinch=d;}});
+ function up(e){ptrs.delete(e.pointerId);if(ptrs.size<2)pinch=0;}
+ cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+ cv.addEventListener('wheel',function(e){e.preventDefault();cam.rad=Math.max(cam.minR,Math.min(cam.maxR,cam.rad*(1+Math.sign(e.deltaY)*.1)));cam.goalRad=cam.rad;},{passive:false});
+ cv.addEventListener('contextmenu',function(e){e.preventDefault();});
+ function resize(){var s=$('#stage'),w=s.clientWidth,h=s.clientHeight;if(!w||!h)return;renderer.setSize(w,h,false);camera.aspect=w/h;camera.updateProjectionMatrix();}
+ window.addEventListener('resize',function(){resize();gl.refit&&gl.refit();});
+ if(window.ResizeObserver)new ResizeObserver(resize).observe($('#stage'));
+ resize();
+ var last=performance.now();
+ function frame(now){
+  var dt=Math.min((now-last)/1000,.05);last=now;cam.t+=dt;
+  if(cam.auto)cam.az=.62+Math.sin(cam.t*.25)*.4;
+  var k=1-Math.exp(-dt*4.5);cam.tgt.lerp(cam.goalTgt,k);cam.rad+=(cam.goalRad-cam.rad)*k;
+  world.children.forEach(function(c){if(c.userData&&c.userData.pop!==undefined&&c.userData.pop<1){c.userData.pop=Math.min(1,c.userData.pop+dt*5);var s=c.userData.pop,v=1+2.2*Math.pow(s-1,3)+1.2*Math.pow(s-1,2);c.scale.setScalar(Math.max(.01,v));}});
+  var sp=Math.sin(cam.pol);
+  camera.position.set(cam.tgt.x+cam.rad*sp*Math.sin(cam.az),cam.tgt.y+cam.rad*Math.cos(cam.pol),cam.tgt.z+cam.rad*sp*Math.cos(cam.az));
+  camera.lookAt(cam.tgt);
+  renderer.render(scene,camera);
+  requestAnimationFrame(frame);
+ }
+ requestAnimationFrame(frame);
+ gl.cam=cam;gl.scene=scene;gl.camera=camera;gl.renderer=renderer;
+})();
+if(!gl.ok){$('#stage').classList.add('nogl');}
+var DEMO=[{id:-1,type:'sejour',size:1,items:{prise:5,inter:1,lum:2,vr:2,rj45:1}},{id:-2,type:'cuisine',size:1,items:{prise_pt:4,prise:2,inter:1,lum:1,four:1,plaque:1,lave:1}},{id:-3,type:'chambre',size:1,items:{prise:3,inter:1,lum:1}}];
+function show3D(){
+ if(!gl.ok)return;
+ if(S.step<=1){gl.show(DEMO,-1,false);}
+ else if(S.step===2){gl.show(S.rooms,-1,false);}
+ else if(S.step===3){gl.show(S.rooms,S.cur,true);}
+ else{gl.show(S.rooms,-1,false);}
+}
+if(gl.ok)gl.refit=show3D;
+
+/* ================= Interface ================= */
+var STEPS=['Projet','Pièces','Équipement','Envoi'];
+function renderProg(){
+ var h='';
+ STEPS.forEach(function(n,i){var s=i+1,c=S.step===s?'on':(S.step>s?'done':'');h+='<div class="st '+c+'"><i></i>'+(S.step>s?'✓ ':'')+n+'</div>';});
+ $('#prog').innerHTML=h;
+ $('#prog').style.display=(S.step===0||S.sent)?'none':'flex';
+}
+function setFoot(html){$('#foot').innerHTML=html;}
+function totals(){
+ var t={};S.rooms.forEach(function(r){Object.keys(r.items).forEach(function(k){if(r.items[k]>0)t[k]=(t[k]||0)+r.items[k];});});return t;
+}
+function itemsOf(r){
+ var out=[];ROOMS[r.type].items.forEach(function(k){var q=r.items[k]||0;if(q>0)out.push({k:k,l:ITEMS[k].l,s:ITEMS[k].sg,q:q});});return out;
+}
+function go(step){S.step=step;save();render();$('#panel').scrollTop=0;}
+
+function render(){
+ renderProg();
+ var p=$('#panel');
+ if(S.sent){renderDone(p);show3D();return;}
+ if(S.step===0)renderWelcome(p);
+ else if(S.step===1)renderProjet(p);
+ else if(S.step===2)renderRooms(p);
+ else if(S.step===3)renderEquip(p);
+ else renderSend(p);
+ show3D();
+}
+function renderWelcome(p){
+ var sv=loadSaved();
+ p.innerHTML='<h1>Préparez votre installation électrique</h1><p>Composez vos pièces et vos équipements en 3D. Elektron vous envoie ensuite un chiffrage, <b>sans engagement</b>.</p>'
+ +'<div class="list"><div class="li"><b>⏱️</b><span>2 minutes seulement</span></div><div class="li"><b>📐</b><span>Aucune mesure à saisir</span></div><div class="li"><b>✅</b><span>Les conseils de la norme NF C 15-100 sont intégrés</span></div></div>'
+ +(sv?'<div class="note">Vous avez une saisie en cours ('+sv.rooms.length+' pièce'+(sv.rooms.length>1?'s':'')+').</div>':'');
+ setFoot((sv?'<button class="btn ghost" id="bReprise">Reprendre</button>':'')+'<button class="btn" id="bStart">Commencer</button>');
+ $('#bStart').onclick=function(){if(sv){S.rooms=[];S.projet='';S.cur=0;clearSaved();}go(1);};
+ if(sv)$('#bReprise').onclick=function(){S.projet=sv.projet;S.rooms=sv.rooms;S.cur=sv.cur||0;S.uid=sv.uid||sv.rooms.length+1;var c=sv.contact||{};S.contact.name=c.name||'';S.contact.phone=c.phone||'';S.contact.commune=c.commune||'';S.contact.email=c.email||'';S.contact.msg=c.msg||'';go(Math.max(2,Math.min(4,sv.step||2)));};
+}
+function renderProjet(p){
+ var opts=[['renove','🏠','Je rénove','Mon logement existe, je le remets à niveau'],['construis','🧱','Je construis','Maison neuve, extension ou rénovation lourde'],['ajoute','➕','J’ajoute un équipement','Une borne de recharge, une cuisine, quelques prises…']];
+ p.innerHTML='<h2>Quel est votre projet ?</h2><p class="mut">Touchez la réponse qui vous correspond.</p>'+opts.map(function(o){
+  return '<button class="choice'+(S.projet===o[0]?' on':'')+'" data-p="'+o[0]+'"><span class="em">'+o[1]+'</span><span><b>'+o[2]+'</b><span class="s">'+o[3]+'</span></span></button>';
+ }).join('');
+ setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext"'+(S.projet?'':' disabled')+'>Continuer</button>');
+ $('#bBack').onclick=function(){go(0);};
+ $('#bNext').onclick=function(){go(2);};
+ p.querySelectorAll('.choice').forEach(function(b){b.onclick=function(){
+  var np=b.dataset.p;
+  if(S.projet&&S.projet!==np&&S.rooms.length){S.rooms=[];S.cur=0;}
+  S.projet=np;save();render();setTimeout(function(){if(S.step===1)go(2);},180);
+ };});
+}
+function roomCount(t){return S.rooms.filter(function(r){return r.type===t;}).length;}
+function renderRooms(p){
+ p.innerHTML='<h2>Quelles pièces sont concernées ?</h2><p class="mut">Touchez une pièce pour l’ajouter. Vous voyez la maquette se construire au-dessus.</p><div class="grid" id="rg">'
+ +ROOM_ORDER.map(function(t){
+  var n=roomCount(t),d=ROOMS[t];
+  return '<div class="rc'+(n?' on':'')+'" data-t="'+t+'">'+(n?'':'<button class="tap" data-add="'+t+'" aria-label="Ajouter : '+d.l+'"></button>')+'<span class="em">'+d.ico+'</span><b>'+d.l+'</b>'
+  +(n?'<div class="qty"><button data-m="'+t+'" aria-label="Retirer">−</button><output>'+n+'</output><button data-add="'+t+'" aria-label="Ajouter">+</button></div>':'<span class="mut">Ajouter</span>')+'</div>';
+ }).join('')+'</div>';
+ var n=S.rooms.length;
+ setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext"'+(n?'':' disabled')+'>Continuer'+(n?' ('+n+' pièce'+(n>1?'s':'')+')':'')+'</button>');
+ $('#bBack').onclick=function(){go(1);};
+ $('#bNext').onclick=function(){S.cur=0;go(3);};
+ p.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(e){e.stopPropagation();addRoom(b.dataset.add);S.cur=S.rooms.length-1;save();renderKeep();};});
+ p.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(e){e.stopPropagation();removeLast(b.dataset.m);save();renderKeep();};});
+}
+function renderKeep(){var st=$('#panel').scrollTop;render();$('#panel').scrollTop=st;}
+function renderEquip(p){
+ var r=S.rooms[S.cur];if(!r){go(2);return;}
+ var def=ROOMS[r.type],w=warnings(r),dims=def.sz;
+ var tabs='<div class="tabs" id="tabs">'+S.rooms.map(function(x,i){return '<button class="tab'+(i===S.cur?' on':'')+'" data-i="'+i+'">'+ROOMS[x.type].ico+' '+esc(roomName(x))+'</button>';}).join('')+'</div>';
+ var h=tabs+'<h2>'+def.ico+' '+esc(roomName(r))+'</h2>';
+ if(def.sz[0][0]!==def.sz[2][0]||def.sz[0][1]!==def.sz[2][1]){
+  h+='<h3>Taille de la pièce</h3><div class="chips">'+dims.map(function(d,i){return '<button class="chip'+(r.size===i?' on':'')+'" data-s="'+i+'">'+SIZE_LBL[i]+'<small>≈ '+Math.round(d[0]*d[1])+' m²</small></button>';}).join('')+'</div>';
+ }
+ h+='<h3>Équipements</h3>';
+ if(S.projet!=='ajoute')h+='<div class="note">Nous avons prévu le minimum conseillé par la norme. Ajoutez ou retirez ce que vous voulez.</div>';
+ else h+='<div class="note">Indiquez seulement ce que vous souhaitez ajouter dans cette pièce.</div>';
+ var std=def.items.filter(function(k){return !ITEMS[k].ded;}),ded=def.items.filter(function(k){return ITEMS[k].ded;});
+ function row(k){
+  var q=r.items[k]||0,it=ITEMS[k];
+  return '<div class="row'+(w[k]?' warn':'')+'"><span class="em">'+it.ico+'</span><div class="lb"><b>'+it.l+'</b><span>'+it.s+'</span></div><div class="qty"><button data-d="-1" data-k="'+k+'" aria-label="Retirer : '+it.l+'"'+(q<=0?' disabled':'')+'>−</button><output>'+q+'</output><button data-d="1" data-k="'+k+'" aria-label="Ajouter : '+it.l+'"'+(q>=30?' disabled':'')+'>+</button></div></div>'+(w[k]?'<div class="alert">⚠️ '+w[k]+' Vous pouvez la garder ainsi, nous vous conseillerons à la visite.</div>':'');
+ }
+ h+=std.map(row).join('');
+ if(ded.length)h+='<h3>Appareils dédiés</h3><p class="mut" style="margin-top:-4px">Chacun a son propre circuit dans le tableau.</p>'+ded.map(row).join('');
+ p.innerHTML=h;
+ var last=S.cur>=S.rooms.length-1,next=S.rooms[S.cur+1];
+ setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext">'+(last?'Voir le récapitulatif':'Pièce suivante : '+esc(roomName(next)))+'</button>');
+ $('#bBack').onclick=function(){if(S.cur>0){S.cur--;save();render();$('#panel').scrollTop=0;}else go(2);};
+ $('#bNext').onclick=function(){if(last)go(4);else{S.cur++;save();render();$('#panel').scrollTop=0;}};
+ p.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){S.cur=+b.dataset.i;save();render();$('#panel').scrollTop=0;};});
+ var tb=$('#tabs'),on=tb&&tb.querySelector('.tab.on');if(on&&tb.scrollTo)tb.scrollTo({left:Math.max(0,on.offsetLeft-20)});
+ p.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){setSize(r,+b.dataset.s);save();renderKeep();};});
+ p.querySelectorAll('.qty button[data-k]').forEach(function(b){b.onclick=function(){
+  var k=b.dataset.k,v=(r.items[k]||0)+(+b.dataset.d);v=Math.max(0,Math.min(30,v));
+  if(v>0)r.items[k]=v;else delete r.items[k];
+  r.touched[k]=1;save();renderKeep();
+ };});
+}
+function renderSend(p){
+  var h='<h2>Votre projet</h2><p class="mut">'+esc(PROJETS[S.projet]||'')+' · '+S.rooms.length+' pièce'+(S.rooms.length>1?'s':'')+'</p>';
+ h+=S.rooms.map(function(r){
+  var it=itemsOf(r);
+  return '<div class="rec"><b>'+ROOMS[r.type].ico+' '+esc(roomName(r))+'</b>'+(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?' <em class="mut" style="font-style:normal">· '+SIZE_LBL[r.size].toLowerCase()+'</em>':'')+'<div class="tg">'+(it.length?it.map(function(i){return '<span>'+i.q+' × '+esc(lc(i.q===1?i.s:i.l))+'</span>';}).join(''):'<em>Rien de particulier</em>')+'</div></div>';
+ }).join('');
+ h+='<h3>Pour recevoir votre chiffrage</h3>'
+ +'<label class="f" for="fn">Votre nom</label><input type="text" id="fn" autocomplete="name" maxlength="80" value="'+esc(S.contact.name)+'"><div class="errmsg" id="en"></div>'
+ +'<label class="f" for="fp">Votre téléphone</label><input type="tel" id="fp" inputmode="tel" autocomplete="tel" maxlength="20" value="'+esc(S.contact.phone)+'"><div class="errmsg" id="ep"></div>'
+ +'<label class="f" for="fc">Commune du chantier</label><input type="text" id="fc" autocomplete="address-level2" maxlength="80" value="'+esc(S.contact.commune)+'"><div class="errmsg" id="ec"></div>'
+ +'<label class="f" for="fe">Votre e-mail <small>(facultatif)</small></label><input type="email" id="fe" inputmode="email" autocomplete="email" maxlength="120" value="'+esc(S.contact.email)+'"><div class="errmsg" id="ee"></div>'
+ +'<label class="f" for="fm">Un détail à nous dire ? <small>(facultatif)</small></label><textarea id="fm" rows="3" maxlength="600">'+esc(S.contact.msg)+'</textarea>'
+ +'<div class="hp" aria-hidden="true"><label>Ne pas remplir<input type="text" id="fh" tabindex="-1" autocomplete="off"></label></div>'
+ +'<label class="chk"><input type="checkbox" id="fk"'+(S.contact.consent?' checked':'')+'><span>J’accepte qu’Elektron me recontacte au sujet de ce projet. Mes informations ne servent qu’à cela.</span></label><div class="errmsg" id="ek"></div>'
+ +'<div class="errmsg" id="es" style="font-size:14px;margin-top:10px"></div><p class="mut" style="margin-top:12px">Sans engagement. Les quantités sont indicatives : nous les vérifions avec vous avant tout devis.</p>';
+ p.innerHTML=h;
+ setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bSend">Recevoir mon chiffrage</button>');
+ $('#bBack').onclick=function(){S.cur=Math.max(0,S.rooms.length-1);go(3);};
+ var map={fn:'name',fp:'phone',fc:'commune',fe:'email',fm:'msg'};
+ Object.keys(map).forEach(function(id){$('#'+id).addEventListener('input',function(e){S.contact[map[id]]=e.target.value;save();});});
+ $('#fk').addEventListener('change',function(e){S.contact.consent=e.target.checked;});
+ $('#bSend').onclick=send;
+}
+function validate(){
+ var c=S.contact,bad=null,digits=(c.phone||'').replace(/\D/g,'');
+ function fail(id,eid,msg){$('#'+eid).textContent=msg;$('#'+id).classList&&$('#'+id).classList.add('err');if(!bad)bad=id;}
+ ['en','ep','ec','ee','ek','es'].forEach(function(e){$('#'+e).textContent='';});
+ document.querySelectorAll('input.err').forEach(function(i){i.classList.remove('err');});
+ if((c.name||'').trim().length<2)fail('fn','en','Indiquez votre nom.');
+ if(digits.length<10)fail('fp','ep','Indiquez un numéro de téléphone valide (10 chiffres).');
+ if((c.commune||'').trim().length<2)fail('fc','ec','Indiquez la commune du chantier.');
+ if((c.email||'').trim()&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c.email.trim()))fail('fe','ee','Cet e-mail ne semble pas valide.');
+ if(!c.consent){$('#ek').textContent='Cochez la case pour que nous puissions vous répondre.';if(!bad)bad='fk';}
+ if(bad){var el=$('#'+bad);if(el&&el.scrollIntoView)el.scrollIntoView({block:'center',behavior:'smooth'});}
+ return !bad;
+}
+function send(){
+ if(S.sending||!validate())return;
+ S.sending=true;$('#bSend').disabled=true;$('#bSend').textContent='Envoi en cours…';
+ var c=S.contact,payload={
+  projet:PROJETS[S.projet]||'',
+  name:c.name.trim(),phone:c.phone.trim(),commune:c.commune.trim(),email:(c.email||'').trim(),message:(c.msg||'').trim(),consent:true,
+  honeypot:($('#fh')||{}).value||'',loadedAt:LOADED_AT,
+  rooms:S.rooms.map(function(r){return {nom:roomName(r),taille:ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?SIZE_LBL[r.size]:'',items:itemsOf(r).map(function(i){return {l:i.l,s:i.s,q:i.q};})};})
+ };
+ fetch('/api/public/installation-lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+ .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})
+ .then(function(x){
+  S.sending=false;
+  if(x.ok&&x.j&&x.j.success){S.sent=true;clearSaved();render();return;}
+  $('#bSend').disabled=false;$('#bSend').textContent='Recevoir mon chiffrage';
+  $('#es').textContent=(x.j&&x.j.error)||'Une erreur est survenue. Réessayez ou appelez-nous : 07 69 99 52 22.';
+ })
+ .catch(function(){
+  S.sending=false;$('#bSend').disabled=false;$('#bSend').textContent='Recevoir mon chiffrage';
+  $('#es').textContent='Connexion impossible. Vérifiez votre réseau et réessayez : votre saisie est conservée.';
+ });
+}
+function renderDone(p){
+ var first=(S.contact.name||'').trim().split(/\s+/)[0]||'';
+ p.innerHTML='<div class="big">✅</div><h2 class="center">Merci '+esc(first)+' !</h2><p class="center">Votre projet est bien reçu. Elektron vous recontacte pour affiner votre chiffrage.</p><div class="note center">Une urgence ? Appelez directement le <a class="tel" href="tel:+33769995222">07 69 99 52 22</a>.</div>';
+ setFoot('<button class="btn" id="bHome">Retour au site</button>');
+ $('#bHome').onclick=function(){location.href='/';};
+}
+render();
+})();
+</script>
+</body>
+</html>

@@ -4,7 +4,7 @@ import { jeuActif, jeuPromo } from "@/lib/jeux-promo";
 import { useState, useRef, useEffect, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase";
-import { ChevronRight, ChevronLeft, CheckCircle, Upload, X, Loader2, FileText, CalendarDays, Phone, UserPlus, Zap, ShieldCheck, Gamepad2, Gift } from "lucide-react";
+import { ChevronRight, ChevronLeft, CheckCircle, Upload, X, Loader2, FileText, CalendarDays, Phone, UserPlus, Zap, ShieldCheck, Gamepad2, Gift, Box } from "lucide-react";
 
 const TYPES_TRAVAUX = [
   "Dépannage électrique",
@@ -499,6 +499,15 @@ function DemandePageContent({ userId }: { userId: string }) {
     }).catch((err) => console.error("Erreur tracking clic jeu :", err));
   };
 
+  // ── Tracking clic sur la carte de l'outil « Préparez votre installation » ──
+  const handleClicOutil = () => {
+    fetch("/api/public/track", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ table: "demande_clics", user_id: userId, type_clic: "clic_outil_installation" }),
+    }).catch((err) => console.error("Erreur tracking clic outil :", err));
+  };
+
   if (profilLoading) {
     return (
       <div className="min-h-screen bg-ink-50 flex items-center justify-center">
@@ -634,6 +643,21 @@ function DemandePageContent({ userId }: { userId: string }) {
             </div>
           </a>
           )}
+
+          {/* Outil client : composer son installation en 3D puis recevoir un chiffrage (public/mon-installation) */}
+          <a
+            href="/mon-installation"
+            onClick={handleClicOutil}
+            className="flex items-center gap-3 rounded-2xl bg-white border border-ink-200 p-3 active:scale-[0.99] transition-transform hover:border-volt-500">
+            <div className="w-11 h-11 rounded-xl bg-ink-900 flex items-center justify-center shrink-0">
+              <Box size={22} className="text-white" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-[15px] text-ink-900 leading-tight">Préparez votre installation en 3D</p>
+              <p className="text-ink-500 text-xs mt-0.5 leading-snug">2 minutes, puis recevez un chiffrage sans engagement.</p>
+            </div>
+            <ChevronRight size={18} className="text-ink-400 shrink-0" />
+          </a>
 
           <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-500 pt-2">Besoin d&apos;un électricien ?</p>
 

@@ -55,6 +55,7 @@ export async function middleware(request: NextRequest) {
     estSousChemin("/images") ||
     estSousChemin("/carte-nfc") ||
     estSousChemin("/jeu") ||
+    estSousChemin("/mon-installation") ||
     pathname === "/sw.js" ||
     pathname === "/icon-192.png" ||
     pathname === "/icon-512.png" ||

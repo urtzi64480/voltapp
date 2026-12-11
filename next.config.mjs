@@ -3,7 +3,11 @@ const nextConfig = {
   env: { NEXT_PUBLIC_BUILD: (process.env.VERCEL_GIT_COMMIT_SHA || "local").slice(0, 7) }, // affiché discrètement dans le pré-devis : permet de vérifier quelle version est déployée
   async rewrites() {
     // Jeu « La Maison Piégée » : page statique servie sur /jeu
-    return [{ source: "/jeu", destination: "/jeu/index.html" }];
+    // Outil client « Préparez votre installation » (3D) : page statique servie sur /mon-installation
+    return [
+      { source: "/jeu", destination: "/jeu/index.html" },
+      { source: "/mon-installation", destination: "/mon-installation/index.html" },
+    ];
   },
   async headers() {
     return [
