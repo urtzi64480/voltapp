@@ -81,6 +81,14 @@ p{margin:0 0 10px;line-height:1.45}
 .row .lb{flex:1;min-width:0}
 .row .lb b{display:block;font-size:15px;line-height:1.2}
 .row .lb span{display:block;font-size:12.5px;color:var(--ink5);line-height:1.3;margin-top:2px}
+.seg{display:flex;background:var(--ink2);border-radius:14px;padding:4px;gap:4px;margin:4px 0 12px}
+.seg button{flex:1;border-radius:11px;padding:10px 6px;font-weight:800;font-size:14px;line-height:1.2;min-height:48px;color:var(--ink7)}
+.seg button small{display:block;font-weight:600;font-size:12px;color:var(--ink5)}
+.seg button.on{background:var(--ink);color:#fff}
+.seg button.on small{color:#d6d3d1}
+.row .lb em{display:block;font-style:normal;font-size:12.5px;font-weight:700;color:var(--ok);margin-top:2px}
+.rec .sub{font-size:12px;font-weight:800;color:var(--ink5);text-transform:uppercase;letter-spacing:.04em;margin-top:8px}
+.rec .tg.ex span{background:#fff;border:1px solid var(--ink3);color:var(--ink7)}
 .alert{margin:-2px 0 10px;background:var(--warnbg);color:#78350F;border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35}
 .note{background:#fff;border:1px dashed var(--ink3);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink7);line-height:1.4;margin-bottom:12px}
 .rec{background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:12px;margin-bottom:8px}
@@ -174,7 +182,7 @@ function defaults(type,size){
 }
 /* Avertissements doux : jamais bloquants. Retourne {itemKey:texte}. */
 function warnings(r){
- var w={},it=r.items,t=r.type,q=function(k){return it[k]||0;};
+ var w={},it=r.items,ex=r.exist||{},t=r.type,q=function(k){return (it[k]||0)+(ex[k]||0);};
  if(t==='cuisine'){
   if(q('prise_pt')<4)w.prise_pt='La norme NF C 15-100 demande 4 prises au-dessus du plan de travail.';
   if(q('prise')+q('prise_pt')<6)w.prise='La norme demande 6 prises dans une cuisine (dont 4 au-dessus du plan de travail).';
@@ -203,18 +211,23 @@ function roomName(r){
  return ROOMS[r.type].l+(same.length>1?' '+(same.indexOf(r)+1):'');
 }
 function addRoom(type){
- var r={id:++S.uid,type:type,size:1,items:{},touched:{}};
- if(S.projet!=='ajoute')r.items=defaults(type,1);
+ var r={id:++S.uid,type:type,size:1,items:{},exist:{},touched:{}};
+ applyDefaults(r);
  S.rooms.push(r);
 }
 function removeLast(type){
  for(var i=S.rooms.length-1;i>=0;i--){if(S.rooms[i].type===type){S.rooms.splice(i,1);break;}}
  if(S.cur>=S.rooms.length)S.cur=Math.max(0,S.rooms.length-1);
 }
-function setSize(r,sz){
- r.size=sz;
- if(S.projet!=='ajoute'){var d=defaults(r.type,sz);Object.keys(d).forEach(function(k){if(!r.touched[k])r.items[k]=d[k];});}
+/* Minimum de la norme, diminué de ce qui existe déjà (jamais en dessous de 0). */
+function applyDefaults(r){
+ if(!r.exist)r.exist={};
+ if(S.projet==='ajoute')return;
+ var d=defaults(r.type,r.size);
+ Object.keys(d).forEach(function(k){if(r.touched[k])return;var v=Math.max(0,d[k]-(r.exist[k]||0));if(v>0)r.items[k]=v;else delete r.items[k];});
 }
+function setSize(r,sz){r.size=sz;applyDefaults(r);}
+function hasExist(r){return Object.keys(r.exist||{}).some(function(k){return r.exist[k]>0;});}
 
 /* ================= 3D ================= */
 var gl={ok:false};
@@ -260,27 +273,29 @@ var gl={ok:false};
   /* positions des appareils muraux : murs N, W, E, S dans cet ordre */
   var walls=[{n:'N',len:L.w,ox:L.x,oz:L.z,dx:1,dz:0,nx:0,nz:1},{n:'W',len:L.d,ox:L.x,oz:L.z,dx:0,dz:1,nx:1,nz:0},{n:'E',len:L.d,ox:L.x+L.w,oz:L.z,dx:0,dz:1,nx:-1,nz:0},{n:'S',len:L.w,ox:L.x,oz:L.z+L.d,dx:1,dz:0,nx:0,nz:-1}];
   var list=[];
-  ROOMS[r.type].items.forEach(function(k){if(k==='lum')return;for(var i=0;i<(r.items[k]||0);i++)list.push(k);});
+  var hl=hasExist(r);
+  ROOMS[r.type].items.forEach(function(k){if(k==='lum')return;var e=(r.exist&&r.exist[k])||0,n=r.items[k]||0,i;for(i=0;i<e;i++)list.push({k:k,nw:false});for(i=0;i<n;i++)list.push({k:k,nw:hl});});
   var per=[0,0,0,0],cap=walls.map(function(w){return Math.max(1,Math.floor((w.len-.8)/.45)+1);}),i,wi=0;
   var asg=[];
-  list.forEach(function(k){
-   var w=(k==='prise_pt')?0:wi;
+  list.forEach(function(o){
+   var k=o.k,w=(k==='prise_pt')?0:wi;
    while(w<3&&per[w]>=cap[w])w++;
    if(k!=='prise_pt'&&w>wi)wi=w;
    if(w>3)w=3;
-   asg.push({k:k,w:w,idx:per[w]});per[w]++;
+   asg.push({k:k,nw:o.nw,w:w,idx:per[w]});per[w]++;
   });
   var tot=cap[0]+cap[1]+cap[2]+cap[3];
   return asg.map(function(a,n){
    var w=walls[a.w],c=per[a.w],f=(a.idx+.5)/c,u=.4+f*(w.len-.8);
    var def=ITEMS[a.k],h=def.h+(n>=tot?.45*Math.floor(n/tot):0);
-   return {k:a.k,x:w.ox+w.dx*u+w.nx*.02,z:w.oz+w.dz*u+w.nz*.02,y:h,nx:w.nx,nz:w.nz};
+   return {k:a.k,nw:a.nw,x:w.ox+w.dx*u+w.nx*.02,z:w.oz+w.dz*u+w.nz*.02,y:h,nx:w.nx,nz:w.nz};
   });
  }
- function mkPlate(k,x,y,z,nx,nz){
+ function mkPlate(k,x,y,z,nx,nz,nw){
   var def=ITEMS[k],pw=def.pw||.26,ph=def.ph||pw;
   var side=new THREE.MeshLambertMaterial({color:0xcfd6de}),front=new THREE.MeshLambertMaterial({map:plateTex(k)});
   var g=new THREE.Group();var b=new THREE.Mesh(new THREE.BoxGeometry(pw,ph,.03),[side,side,side,side,front,side]);b.position.z=.015;g.add(b);
+  if(nw){var fr=new THREE.Mesh(new THREE.BoxGeometry(pw+.1,ph+.1,.02),new THREE.MeshBasicMaterial({color:0xffc61a}));fr.position.z=.008;g.add(fr);}
   g.position.set(x,y,z);g.rotation.y=Math.atan2(nx,nz);return g;
  }
  function mkLamp(x,z){
@@ -320,11 +335,11 @@ var gl={ok:false};
    }
    // appareils
    slots(L,r).forEach(function(s,n){
-    var key=r.id+':'+s.k+':'+n,p=mkPlate(s.k,s.x,s.y,s.z,s.nx,s.nz);
+    var key=r.id+':'+s.k+':'+n+(s.nw?'n':''),p=mkPlate(s.k,s.x,s.y,s.z,s.nx,s.nz,s.nw);
     if(!prev[key]&&gl.pop){p.scale.setScalar(.01);p.userData.pop=0;}
     keys[key]=1;world.add(p);
    });
-   var nl=r.items.lum||0;
+   var nl=(r.items.lum||0)+((r.exist&&r.exist.lum)||0);
    lampPos(L,nl).forEach(function(c,n){
     var key=r.id+':lum:'+n,p=mkLamp(c[0],c[1]);
     if(!prev[key]&&gl.pop){p.scale.setScalar(.01);p.userData.pop=0;}
@@ -393,7 +408,7 @@ function totals(){
  var t={};S.rooms.forEach(function(r){Object.keys(r.items).forEach(function(k){if(r.items[k]>0)t[k]=(t[k]||0)+r.items[k];});});return t;
 }
 function itemsOf(r){
- var out=[];ROOMS[r.type].items.forEach(function(k){var q=r.items[k]||0;if(q>0)out.push({k:k,l:ITEMS[k].l,s:ITEMS[k].sg,q:q});});return out;
+ var out=[];ROOMS[r.type].items.forEach(function(k){var q=r.items[k]||0,e=(r.exist&&r.exist[k])||0;if(q>0||e>0)out.push({k:k,l:ITEMS[k].l,s:ITEMS[k].sg,q:q,e:e});});return out;
 }
 function go(step){S.step=step;save();render();$('#panel').scrollTop=0;}
 
@@ -442,48 +457,63 @@ function renderRooms(p){
  var n=S.rooms.length;
  setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext"'+(n?'':' disabled')+'>Continuer'+(n?' ('+n+' pièce'+(n>1?'s':'')+')':'')+'</button>');
  $('#bBack').onclick=function(){go(1);};
- $('#bNext').onclick=function(){S.cur=0;go(3);};
+ $('#bNext').onclick=function(){S.cur=0;S.mode='';go(3);};
  p.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(e){e.stopPropagation();addRoom(b.dataset.add);S.cur=S.rooms.length-1;save();renderKeep();};});
  p.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(e){e.stopPropagation();removeLast(b.dataset.m);save();renderKeep();};});
 }
 function renderKeep(){var st=$('#panel').scrollTop;render();$('#panel').scrollTop=st;}
 function renderEquip(p){
  var r=S.rooms[S.cur];if(!r){go(2);return;}
- var def=ROOMS[r.type],w=warnings(r),dims=def.sz;
+ if(!r.exist)r.exist={};
+ if(S.projet==='construis')S.mode='add';else if(!S.mode)S.mode='exist';
+ var md=S.mode,ex=md==='exist',def=ROOMS[r.type],w=ex?{}:warnings(r),dims=def.sz;
+ function cnt(o){var n=0;Object.keys(o).forEach(function(k){n+=o[k]||0;});return n;}
  var tabs='<div class="tabs" id="tabs">'+S.rooms.map(function(x,i){return '<button class="tab'+(i===S.cur?' on':'')+'" data-i="'+i+'">'+ROOMS[x.type].ico+' '+esc(roomName(x))+'</button>';}).join('')+'</div>';
  var h=tabs+'<h2>'+def.ico+' '+esc(roomName(r))+'</h2>';
  if(def.sz[0][0]!==def.sz[2][0]||def.sz[0][1]!==def.sz[2][1]){
   h+='<h3>Taille de la pièce</h3><div class="chips">'+dims.map(function(d,i){return '<button class="chip'+(r.size===i?' on':'')+'" data-s="'+i+'">'+SIZE_LBL[i]+'<small>≈ '+Math.round(d[0]*d[1])+' m²</small></button>';}).join('')+'</div>';
  }
  h+='<h3>Équipements</h3>';
- if(S.projet!=='ajoute')h+='<div class="note">Nous avons prévu le minimum conseillé par la norme. Ajoutez ou retirez ce que vous voulez.</div>';
- else h+='<div class="note">Indiquez seulement ce que vous souhaitez ajouter dans cette pièce.</div>';
+ if(S.projet!=='construis')h+='<div class="seg" role="group" aria-label="Type d’équipement"><button data-m="exist" class="'+(ex?'on':'')+'" aria-pressed="'+ex+'">Déjà en place<small>'+cnt(r.exist)+' indiqué'+(cnt(r.exist)>1?'s':'')+'</small></button><button data-m="add" class="'+(ex?'':'on')+'" aria-pressed="'+!ex+'">À ajouter<small>'+cnt(r.items)+' souhaité'+(cnt(r.items)>1?'s':'')+'</small></button></div>';
+ if(ex)h+='<div class="note">Indiquez ce qui existe déjà dans cette pièce, même si vous n’y touchez pas. Si la pièce est vide, passez directement à « À ajouter ».</div>';
+ else if(S.projet==='renove')h+='<div class="note">Nous avons prévu le minimum conseillé par la norme, en tenant compte de ce qui existe déjà. Ajoutez ou retirez ce que vous voulez.'+(hasExist(r)?' Les nouveaux équipements ont un cadre jaune sur la vue 3D.':'')+'</div>';
+ else if(S.projet==='construis')h+='<div class="note">Nous avons prévu le minimum conseillé par la norme. Ajoutez ou retirez ce que vous voulez.</div>';
+ else h+='<div class="note">Indiquez seulement ce que vous souhaitez ajouter dans cette pièce.'+(hasExist(r)?' Les nouveaux équipements ont un cadre jaune sur la vue 3D.':'')+'</div>';
  var std=def.items.filter(function(k){return !ITEMS[k].ded;}),ded=def.items.filter(function(k){return ITEMS[k].ded;});
  function row(k){
-  var q=r.items[k]||0,it=ITEMS[k];
-  return '<div class="row'+(w[k]?' warn':'')+'"><span class="em">'+it.ico+'</span><div class="lb"><b>'+it.l+'</b><span>'+it.s+'</span></div><div class="qty"><button data-d="-1" data-k="'+k+'" aria-label="Retirer : '+it.l+'"'+(q<=0?' disabled':'')+'>−</button><output>'+q+'</output><button data-d="1" data-k="'+k+'" aria-label="Ajouter : '+it.l+'"'+(q>=30?' disabled':'')+'>+</button></div></div>'+(w[k]?'<div class="alert">⚠️ '+w[k]+' Vous pouvez la garder ainsi, nous vous conseillerons à la visite.</div>':'');
+  var q=(ex?r.exist[k]:r.items[k])||0,it=ITEMS[k],e0=r.exist[k]||0;
+  return '<div class="row'+(w[k]?' warn':'')+'"><span class="em">'+it.ico+'</span><div class="lb"><b>'+it.l+'</b><span>'+it.s+'</span>'+(!ex&&e0>0?'<em>Déjà en place : '+e0+'</em>':'')+'</div><div class="qty"><button data-d="-1" data-k="'+k+'" aria-label="Retirer : '+it.l+'"'+(q<=0?' disabled':'')+'>−</button><output>'+q+'</output><button data-d="1" data-k="'+k+'" aria-label="Ajouter : '+it.l+'"'+(q>=30?' disabled':'')+'>+</button></div></div>'+(w[k]?'<div class="alert">⚠️ '+w[k]+' Vous pouvez la garder ainsi, nous vous conseillerons à la visite.</div>':'');
  }
  h+=std.map(row).join('');
  if(ded.length)h+='<h3>Appareils dédiés</h3><p class="mut" style="margin-top:-4px">Chacun a son propre circuit dans le tableau.</p>'+ded.map(row).join('');
  p.innerHTML=h;
  var last=S.cur>=S.rooms.length-1,next=S.rooms[S.cur+1];
  setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext">'+(last?'Voir le récapitulatif':'Pièce suivante : '+esc(roomName(next)))+'</button>');
- $('#bBack').onclick=function(){if(S.cur>0){S.cur--;save();render();$('#panel').scrollTop=0;}else go(2);};
- $('#bNext').onclick=function(){if(last)go(4);else{S.cur++;save();render();$('#panel').scrollTop=0;}};
- p.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){S.cur=+b.dataset.i;save();render();$('#panel').scrollTop=0;};});
+ $('#bBack').onclick=function(){if(S.cur>0){S.cur--;S.mode='';save();render();$('#panel').scrollTop=0;}else go(2);};
+ $('#bNext').onclick=function(){if(last)go(4);else{S.cur++;S.mode='';save();render();$('#panel').scrollTop=0;}};
+ p.querySelectorAll('.tab').forEach(function(b){b.onclick=function(){S.cur=+b.dataset.i;S.mode='';save();render();$('#panel').scrollTop=0;};});
  var tb=$('#tabs'),on=tb&&tb.querySelector('.tab.on');if(on&&tb.scrollTo)tb.scrollTo({left:Math.max(0,on.offsetLeft-20)});
+ p.querySelectorAll('.seg button').forEach(function(b){b.onclick=function(){S.mode=b.dataset.m;renderKeep();};});
  p.querySelectorAll('.chip').forEach(function(b){b.onclick=function(){setSize(r,+b.dataset.s);save();renderKeep();};});
  p.querySelectorAll('.qty button[data-k]').forEach(function(b){b.onclick=function(){
-  var k=b.dataset.k,v=(r.items[k]||0)+(+b.dataset.d);v=Math.max(0,Math.min(30,v));
-  if(v>0)r.items[k]=v;else delete r.items[k];
-  r.touched[k]=1;save();renderKeep();
+  var k=b.dataset.k,o=ex?r.exist:r.items,v=(o[k]||0)+(+b.dataset.d);v=Math.max(0,Math.min(30,v));
+  if(v>0)o[k]=v;else delete o[k];
+  if(ex)applyDefaults(r);else r.touched[k]=1;
+  save();renderKeep();
  };});
+}
+function tag(i,n){return '<span>'+n+' × '+esc(lc(n===1?i.s:i.l))+'</span>';}
+function recTags(it){
+ var ex=it.filter(function(i){return i.e>0;}),ad=it.filter(function(i){return i.q>0;});
+ if(!ex.length)return '<div class="tg">'+(ad.length?ad.map(function(i){return tag(i,i.q);}).join(''):'<em>Rien de particulier</em>')+'</div>';
+ return '<div class="sub">Déjà en place</div><div class="tg ex">'+ex.map(function(i){return tag(i,i.e);}).join('')+'</div>'
+  +'<div class="sub">À ajouter</div><div class="tg">'+(ad.length?ad.map(function(i){return tag(i,i.q);}).join(''):'<em>Rien à ajouter</em>')+'</div>';
 }
 function renderSend(p){
   var h='<h2>Votre projet</h2><p class="mut">'+esc(PROJETS[S.projet]||'')+' · '+S.rooms.length+' pièce'+(S.rooms.length>1?'s':'')+'</p>';
  h+=S.rooms.map(function(r){
   var it=itemsOf(r);
-  return '<div class="rec"><b>'+ROOMS[r.type].ico+' '+esc(roomName(r))+'</b>'+(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?' <em class="mut" style="font-style:normal">· '+SIZE_LBL[r.size].toLowerCase()+'</em>':'')+'<div class="tg">'+(it.length?it.map(function(i){return '<span>'+i.q+' × '+esc(lc(i.q===1?i.s:i.l))+'</span>';}).join(''):'<em>Rien de particulier</em>')+'</div></div>';
+  return '<div class="rec"><b>'+ROOMS[r.type].ico+' '+esc(roomName(r))+'</b>'+(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?' <em class="mut" style="font-style:normal">· '+SIZE_LBL[r.size].toLowerCase()+'</em>':'')+''+recTags(it)+'</div>';
  }).join('');
  h+='<h3>Pour recevoir votre chiffrage</h3>'
  +'<label class="f" for="fn">Votre nom</label><input type="text" id="fn" autocomplete="name" maxlength="80" value="'+esc(S.contact.name)+'"><div class="errmsg" id="en"></div>'
@@ -522,7 +552,7 @@ function send(){
   projet:PROJETS[S.projet]||'',
   name:c.name.trim(),phone:c.phone.trim(),commune:c.commune.trim(),email:(c.email||'').trim(),message:(c.msg||'').trim(),consent:true,
   honeypot:($('#fh')||{}).value||'',loadedAt:LOADED_AT,
-  rooms:S.rooms.map(function(r){return {nom:roomName(r),taille:ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?SIZE_LBL[r.size]:'',items:itemsOf(r).map(function(i){return {l:i.l,s:i.s,q:i.q};})};})
+  rooms:S.rooms.map(function(r){return {nom:roomName(r),taille:ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?SIZE_LBL[r.size]:'',items:itemsOf(r).map(function(i){return {l:i.l,s:i.s,q:i.q,e:i.e};})};})
  };
  fetch('/api/public/installation-lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
  .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})

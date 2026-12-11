@@ -6,7 +6,8 @@ export const MAX_PIECES = 12;
 export const MAX_LIGNES_PAR_PIECE = 20;
 export const MAX_QTE = 30;
 
-export interface LigneInstallation { l: string; s?: string; q: number }
+/** q = à ajouter, e = déjà en place (au moins l'un des deux ≥ 1). */
+export interface LigneInstallation { l: string; s?: string; q: number; e?: number }
 export interface PieceInstallation { nom: string; taille: string; items: LigneInstallation[] }
 
 const lcFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
@@ -29,7 +30,10 @@ export function nettoyerPieces(brut: unknown): PieceInstallation[] {
         const l = txt(i.l, 60);
         const sg = txt(i.s, 60);
         const q = typeof i.q === "number" && Number.isFinite(i.q) ? Math.floor(i.q) : 0;
-        if (l && q >= 1) items.push({ l, ...(sg ? { s: sg } : {}), q: Math.min(q, MAX_QTE) });
+        const e = typeof i.e === "number" && Number.isFinite(i.e) ? Math.floor(i.e) : 0;
+        if (l && (q >= 1 || e >= 1)) {
+          items.push({ l, ...(sg ? { s: sg } : {}), q: Math.max(0, Math.min(q, MAX_QTE)), ...(e >= 1 ? { e: Math.min(e, MAX_QTE) } : {}) });
+        }
       }
     }
     out.push({ nom, taille: txt(o.taille, 20), items });
@@ -40,13 +44,29 @@ export function nettoyerPieces(brut: unknown): PieceInstallation[] {
 /** Texte de la demande telle qu'elle apparaît dans /leads. */
 export function descriptionInstallation(projet: string, pieces: PieceInstallation[], email: string, message: string): string {
   const lignes: string[] = [`Outil 3D « Préparez votre installation »${projet ? ` — projet : ${projet}` : ""}`];
+  const fmt = (i: LigneInstallation, n: number) => `${n} × ${lcFirst(n === 1 && i.s ? i.s : i.l)}`;
+  const liste = (items: LigneInstallation[], cle: "q" | "e") =>
+    items.filter((i) => (i[cle] ?? 0) >= 1).map((i) => fmt(i, i[cle] as number)).join(", ");
+  const avecExistant = pieces.some((p) => p.items.some((i) => (i.e ?? 0) >= 1));
   for (const p of pieces) {
-    const detail = p.items.length ? p.items.map((i) => `${i.q} × ${lcFirst(i.q === 1 && i.s ? i.s : i.l)}`).join(", ") : "rien de particulier";
-    lignes.push(`• ${p.nom}${p.taille ? ` (${p.taille.toLowerCase()})` : ""} : ${detail}`);
+    const tete = `${p.nom}${p.taille ? ` (${p.taille.toLowerCase()})` : ""}`;
+    const ajout = liste(p.items, "q");
+    if (!avecExistant) lignes.push(`• ${tete} : ${ajout || "rien de particulier"}`);
+    else lignes.push(`• ${tete} — déjà en place : ${liste(p.items, "e") || "rien"} ; à ajouter : ${ajout || "rien"}`);
   }
-  const total = new Map<string, { q: number; s?: string }>();
-  for (const p of pieces) for (const i of p.items) { const t = total.get(i.l); total.set(i.l, { q: (t?.q ?? 0) + i.q, s: t?.s ?? i.s }); }
-  if (total.size) lignes.push(`Total : ${Array.from(total, ([l, t]) => `${t.q} × ${lcFirst(t.q === 1 && t.s ? t.s : l)}`).join(", ")}`);
+  const somme = (cle: "q" | "e") => {
+    const t = new Map<string, { n: number; i: LigneInstallation }>();
+    for (const p of pieces) for (const i of p.items) {
+      const n = i[cle] ?? 0;
+      if (n >= 1) t.set(i.l, { n: (t.get(i.l)?.n ?? 0) + n, i: t.get(i.l)?.i ?? i });
+    }
+    return Array.from(t.values(), ({ n, i }) => fmt(i, n)).join(", ");
+  };
+  const totQ = somme("q");
+  if (avecExistant) {
+    lignes.push(`Total déjà en place : ${somme("e")}`);
+    lignes.push(`Total à ajouter : ${totQ || "rien"}`);
+  } else if (totQ) lignes.push(`Total : ${totQ}`);
   if (message) lignes.push(`Précision du client : ${message}`);
   if (email) lignes.push(`Email : ${email}`);
   return lignes.join("\n");

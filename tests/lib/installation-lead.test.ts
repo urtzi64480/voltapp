@@ -11,6 +11,10 @@ describe("nettoyerPieces", () => {
     const r = nettoyerPieces([{ nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises", q: 4.9 }, { l: "Four", q: 0 }, { l: "Plaque", q: -2 }, { l: "Lave", q: 999 }, { l: "", q: 2 }, { l: "Texte", q: "3" }] }]);
     expect(r).toEqual([{ nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises", q: 4 }, { l: "Lave", q: MAX_QTE }] }]);
   });
+  it("garde le « déjà en place » (e) même sans quantité à ajouter", () => {
+    const r = nettoyerPieces([{ nom: "Salon", items: [{ l: "Prises", s: "Prise", q: 0, e: 3 }, { l: "Four", q: 2, e: -1 }, { l: "Rien", q: 0, e: 0 }, { l: "Max", q: 1, e: 999 }] }]);
+    expect(r[0].items).toEqual([{ l: "Prises", s: "Prise", q: 0, e: 3 }, { l: "Four", q: 2 }, { l: "Max", q: 1, e: MAX_QTE }]);
+  });
   it("borne le nombre de pièces et ignore une pièce sans nom", () => {
     const beaucoup = Array.from({ length: 40 }, (_, i) => ({ nom: `P${i}`, items: [] }));
     expect(nettoyerPieces(beaucoup)).toHaveLength(MAX_PIECES);
@@ -36,6 +40,16 @@ describe("descriptionInstallation", () => {
     expect(d).toContain("Total : 5 × prises 16 A, 1 × four, 1 × interrupteur");
     expect(d).toContain("Précision du client : Maison de 1975");
     expect(d).toContain("Email : a@b.fr");
+  });
+  it("sépare « déjà en place » et « à ajouter » quand le client indique de l'existant", () => {
+    const d = descriptionInstallation("Je rénove", [
+      { nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 2, e: 3 }, { l: "Four", s: "Four", q: 0, e: 1 }] },
+      { nom: "WC", taille: "", items: [{ l: "Points lumineux", s: "Point lumineux", q: 1 }] },
+    ], "", "");
+    expect(d).toContain("• Cuisine (moyenne) — déjà en place : 3 × prises 16 A, 1 × four ; à ajouter : 2 × prises 16 A");
+    expect(d).toContain("• WC — déjà en place : rien ; à ajouter : 1 × point lumineux");
+    expect(d).toContain("Total déjà en place : 3 × prises 16 A, 1 × four");
+    expect(d).toContain("Total à ajouter : 2 × prises 16 A, 1 × point lumineux");
   });
   it("omet les lignes vides", () => {
     const d = descriptionInstallation("", pieces, "", "");
