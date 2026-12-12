@@ -327,10 +327,10 @@ function removeLast(type){
  for(var i=S.rooms.length-1;i>=0;i--){if(S.rooms[i].type===type&&(S.rooms[i].lv|0)===(S.lv|0)){S.rooms.splice(i,1);break;}}
  if(S.cur>=S.rooms.length)S.cur=Math.max(0,S.rooms.length-1);
 }
-/* Minimum de la norme, diminué de ce qui existe déjà (jamais en dessous de 0). */
+/* Aucun équipement n'est pré-placé : le client choisit tout. La norme n'intervient que par des alertes (jamais bloquantes). */
 function applyDefaults(r){
  if(!r.exist)r.exist={};
- if(S.projet==='ajoute')return;
+ return;
  var d=defaults(r.type,r.size);
  var ex=r.exist,it=r.items;
  Object.keys(d).forEach(function(k){
@@ -731,8 +731,8 @@ function renderEquip(p){
  h+='<h3>Équipements</h3>';
  if(S.projet!=='construis')h+='<div class="seg" role="group" aria-label="Type d’équipement"><button data-m="exist" class="'+(ex?'on':'')+'" aria-pressed="'+ex+'">Déjà en place<small>'+cnt(r.exist)+' indiqué'+(cnt(r.exist)>1?'s':'')+'</small></button><button data-m="add" class="'+(ex?'':'on')+'" aria-pressed="'+!ex+'">À ajouter<small>'+cnt(r.items)+' souhaité'+(cnt(r.items)>1?'s':'')+'</small></button></div>';
  if(ex)h+='<div class="note">Indiquez ce qui existe déjà dans cette pièce, même si vous n’y touchez pas. Si la pièce est vide, passez directement à « À ajouter ».</div>';
- else if(S.projet==='renove')h+='<div class="note">Nous avons prévu le minimum conseillé par la norme, en tenant compte de ce qui existe déjà. Ajoutez ou retirez ce que vous voulez.'+(hasExist(r)?' Les nouveaux équipements ont un cadre jaune sur la vue 3D.':'')+'</div>';
- else if(S.projet==='construis')h+='<div class="note">Nous avons prévu le minimum conseillé par la norme. Ajoutez ou retirez ce que vous voulez.</div>';
+ else if(S.projet==='renove')h+='<div class="note">Choisissez librement les équipements à ajouter dans cette pièce.'+(hasExist(r)?' Les nouveaux équipements ont un cadre jaune sur la vue 3D.':'')+'</div>';
+ else if(S.projet==='construis')h+='<div class="note">Choisissez librement les équipements que vous souhaitez dans cette pièce.</div>';
  else h+='<div class="note">Indiquez seulement ce que vous souhaitez ajouter dans cette pièce.'+(hasExist(r)?' Les nouveaux équipements ont un cadre jaune sur la vue 3D.':'')+'</div>';
  function row(k){
   var it=ITEMS[k],q=(ex?r.exist[k]:r.items[k])||0,e0=r.exist[k]||0,ctl;
