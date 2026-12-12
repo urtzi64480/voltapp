@@ -615,51 +615,29 @@ function DemandePageContent({ userId }: { userId: string }) {
       {/* ÉCRAN DE CHOIX */}
       {mode === null && (
         <div className="px-4 py-6 max-w-lg mx-auto space-y-4">
-          {/* Accroche promo : le jeu — premier élément visible (masqué après la fin de l'opération) */}
-          {JEU_ACTIF && (
-          <a
-            href="/jeu"
-            onClick={handleClicJeu}
-            className="block rounded-2xl bg-ink-900 text-white shadow-md ring-1 ring-volt-500/50 active:scale-[0.99] transition-transform">
-            <div className="p-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-volt-500 text-ink-900 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1">
-                  <Gift size={12} /> Jeu gratuit · 5 min
-                </span>
-                <span className="text-ink-400 text-[11px]">Jusqu&apos;au {JEU_FIN_LABEL}</span>
-              </div>
-              <h1 className="font-display text-[22px] leading-tight mt-2.5">
-                Gagnez le <span className="text-volt-400">déplacement offert</span> sur votre devis
-              </h1>
-              <p className="text-ink-300 text-[13px] mt-1.5 leading-snug">
-                Repérez les défauts électriques de la maison piégée : 80 % de bonnes réponses ouvrent le coffre.
-              </p>
-              <div className="mt-3 w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-volt-500 text-ink-900 font-bold text-[15px] shadow-[inset_0_-2px_0_rgba(146,64,14,0.28)]">
-                <Gamepad2 size={18} /> Jouer maintenant <ChevronRight size={16} />
-              </div>
-              <p className="text-ink-400 text-[10.5px] mt-2 text-center leading-snug">
-                1er devis signé · code valable 30 jours · 60 km autour d&apos;Ustaritz
-              </p>
-            </div>
-          </a>
-          )}
-
-          {/* Outil client : composer son installation en 3D puis recevoir un chiffrage (public/mon-installation) */}
+          {/* Action principale : l'outil 3D (public/mon-installation) — premier élément visible */}
           <a
             href="/mon-installation"
             onClick={handleClicOutil}
-            className="flex items-center gap-3 rounded-2xl bg-white border border-ink-200 p-3 active:scale-[0.99] transition-transform hover:border-volt-500">
-            <div className="w-11 h-11 rounded-xl bg-ink-900 flex items-center justify-center shrink-0">
-              <Box size={22} className="text-white" />
+            className="block rounded-2xl bg-ink-900 text-white shadow-md ring-1 ring-volt-500/50 active:scale-[0.99] transition-transform">
+            <div className="p-4">
+              <span className="inline-flex items-center gap-1.5 rounded-full bg-volt-500 text-ink-900 text-[10px] font-bold uppercase tracking-wide px-2.5 py-1">
+                <Box size={12} /> Outil gratuit · sans engagement
+              </span>
+              <h1 className="font-display text-[22px] leading-tight mt-2.5">
+                Préparez votre installation <span className="text-volt-400">en 3D</span>
+              </h1>
+              <p className="text-ink-300 text-[13px] mt-1.5 leading-snug">
+                Placez vos pièces, choisissez vos équipements, puis recevez un chiffrage.
+              </p>
+              <div className="mt-3 w-full inline-flex items-center justify-center gap-2 py-3 rounded-xl bg-volt-500 text-ink-900 font-bold text-[15px] shadow-[inset_0_-2px_0_rgba(146,64,14,0.28)]">
+                Commencer <ChevronRight size={16} />
+              </div>
+              <p className="text-ink-400 text-[10.5px] mt-2 text-center leading-snug">
+                60 km autour d&apos;Ustaritz
+              </p>
             </div>
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-[15px] text-ink-900 leading-tight">Préparez votre installation en 3D</p>
-              <p className="text-ink-500 text-xs mt-0.5 leading-snug">2 minutes, puis recevez un chiffrage sans engagement.</p>
-            </div>
-            <ChevronRight size={18} className="text-ink-400 shrink-0" />
           </a>
-
-          <p className="text-[11px] font-semibold uppercase tracking-wider text-ink-500 pt-2">Besoin d&apos;un électricien ?</p>
 
           <div className="grid grid-cols-2 gap-3">
             <button
@@ -698,6 +676,23 @@ function DemandePageContent({ userId }: { userId: string }) {
             </div>
             <ChevronRight size={20} className="text-ink-300 shrink-0" />
           </button>
+
+          {/* Jeu promo : bandeau compact (masqué après la fin de l'opération) */}
+          {JEU_ACTIF && (
+          <a
+            href="/jeu"
+            onClick={handleClicJeu}
+            className="flex items-center gap-3 rounded-2xl bg-white border border-volt-500/60 px-4 py-3 active:scale-[0.99] transition-transform hover:border-volt-500">
+            <div className="w-10 h-10 rounded-xl bg-volt-500/15 flex items-center justify-center shrink-0">
+              <Gift size={20} className="text-volt-600" />
+            </div>
+            <div className="min-w-0 flex-1">
+              <p className="font-display text-[15px] text-ink-900 leading-tight">Jeu : gagnez le déplacement offert</p>
+              <p className="text-ink-500 text-xs mt-0.5 leading-snug">5 min · jusqu&apos;au {JEU_FIN_LABEL} · 1er devis signé, code valable 30 jours</p>
+            </div>
+            <Gamepad2 size={18} className="text-ink-400 shrink-0" />
+          </a>
+          )}
 
           <a
             href="/a-propos"
