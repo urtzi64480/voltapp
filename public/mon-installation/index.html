@@ -30,6 +30,9 @@ button{cursor:pointer;border:0;touch-action:manipulation}
 #c{position:absolute;inset:0;width:100%;height:100%;display:block}
 #hint{position:absolute;left:10px;bottom:8px;font-size:12px;color:var(--ink7);background:rgba(255,255,255,.8);padding:4px 9px;border-radius:99px;pointer-events:none}
 #stage.nogl{display:none}
+#bStage{position:absolute;top:8px;right:8px;z-index:2;min-height:44px;min-width:44px;padding:0 12px;border-radius:12px;border:0;background:rgba(28,25,23,.85);color:#fff;font-weight:800;font-size:15px}
+#stage.full{position:fixed;inset:0;z-index:300;height:auto;min-height:0}
+#stage.full #hint{bottom:max(14px,env(safe-area-inset-bottom))}
 #side{flex:1;min-height:0;display:flex;flex-direction:column;background:var(--ink1)}
 #panel{flex:1;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;padding:16px 16px 12px}
 #foot{flex:none;display:flex;gap:10px;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));background:#fff;border-top:1px solid var(--ink2)}
@@ -150,7 +153,7 @@ a.tel{color:var(--ink);font-weight:800}
   </header>
   <nav id="prog" aria-label="Étapes"></nav>
   <div id="body">
-    <div id="stage"><canvas id="c" aria-label="Maquette 3D de votre installation"></canvas><div id="hint">Glissez pour tourner</div></div>
+    <div id="stage"><canvas id="c" aria-label="Maquette 3D de votre installation"></canvas><div id="hint">Glissez pour tourner · pincez pour zoomer</div><button id="bStage" aria-label="Maquette 3D en plein écran">⤢ Plein écran</button></div>
     <div id="side"><main id="panel" aria-live="polite"></main><footer id="foot"></footer></div>
   </div>
 </div>
@@ -503,6 +506,12 @@ var gl={ok:false};
  gl.cam=cam;gl.scene=scene;gl.camera=camera;gl.renderer=renderer;
 })();
 if(!gl.ok){$('#stage').classList.add('nogl');}
+(function(){var st=$('#stage'),b=$('#bStage');
+ function set(on){st.classList.toggle('full',on);b.textContent=on?'✕ Fermer':'⤢ Plein écran';b.setAttribute('aria-label',on?'Fermer le plein écran':'Maquette 3D en plein écran');setTimeout(function(){window.dispatchEvent(new Event('resize'));},30);}
+ b.onclick=function(e){e.stopPropagation();set(!st.classList.contains('full'));};
+ b.addEventListener('pointerdown',function(e){e.stopPropagation();});
+ document.addEventListener('keydown',function(e){if(e.key==='Escape'&&st.classList.contains('full'))set(false);});
+})();
 var DEMO=[{id:-1,type:'sejour',size:1,items:{prise:5,inter:1,lum:2,vr:2,rj45:1}},{id:-2,type:'cuisine',size:1,items:{prise_pt:4,prise:2,inter:1,lum:1,four:1,plaque:1,lave:1}},{id:-3,type:'chambre',size:1,items:{prise:3,inter:1,lum:1}}];
 function show3D(){
  if(!gl.ok)return;
