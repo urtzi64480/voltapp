@@ -639,6 +639,30 @@ function DemandePageContent({ userId }: { userId: string }) {
             </div>
           </a>
 
+          {/* Jeu promo : juste sous l'outil 3D, mis en avant (masqué après la fin de l'opération) */}
+          {JEU_ACTIF && (
+          <a
+            href="/jeu"
+            onClick={handleClicJeu}
+            className="block rounded-2xl bg-white border-2 border-volt-500 shadow-sm active:scale-[0.99] transition-transform hover:shadow-md">
+            <div className="p-4 flex items-center gap-3.5">
+              <div className="w-14 h-14 rounded-2xl bg-volt-500 flex items-center justify-center shrink-0">
+                <Gift size={28} className="text-ink-900" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <span className="inline-flex items-center gap-1 rounded-full bg-ink-900 text-white text-[10px] font-bold uppercase tracking-wide px-2 py-0.5">
+                  <Gamepad2 size={11} /> Jeu · 5 min
+                </span>
+                <p className="font-display text-[19px] text-ink-900 leading-tight mt-1">Gagnez le déplacement offert</p>
+                <p className="text-ink-500 text-xs mt-0.5 leading-snug">Jusqu&apos;au {JEU_FIN_LABEL} · 1er devis signé, code valable 30 jours</p>
+              </div>
+              <div className="shrink-0 inline-flex items-center gap-1 px-3.5 py-2.5 rounded-xl bg-volt-500 text-ink-900 font-bold text-sm">
+                Jouer <ChevronRight size={16} />
+              </div>
+            </div>
+          </a>
+          )}
+
           <div className="grid grid-cols-2 gap-3">
             <button
               onClick={() => setMode("devis")}
@@ -676,23 +700,6 @@ function DemandePageContent({ userId }: { userId: string }) {
             </div>
             <ChevronRight size={20} className="text-ink-300 shrink-0" />
           </button>
-
-          {/* Jeu promo : bandeau compact (masqué après la fin de l'opération) */}
-          {JEU_ACTIF && (
-          <a
-            href="/jeu"
-            onClick={handleClicJeu}
-            className="flex items-center gap-3 rounded-2xl bg-white border border-volt-500/60 px-4 py-3 active:scale-[0.99] transition-transform hover:border-volt-500">
-            <div className="w-10 h-10 rounded-xl bg-volt-500/15 flex items-center justify-center shrink-0">
-              <Gift size={20} className="text-volt-600" />
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="font-display text-[15px] text-ink-900 leading-tight">Jeu : gagnez le déplacement offert</p>
-              <p className="text-ink-500 text-xs mt-0.5 leading-snug">5 min · jusqu&apos;au {JEU_FIN_LABEL} · 1er devis signé, code valable 30 jours</p>
-            </div>
-            <Gamepad2 size={18} className="text-ink-400 shrink-0" />
-          </a>
-          )}
 
           <a
             href="/a-propos"
