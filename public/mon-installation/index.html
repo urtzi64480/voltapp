@@ -95,6 +95,11 @@ p{margin:0 0 10px;line-height:1.45}
 .more small{display:block;font-weight:500;color:var(--ink5);font-size:12.5px;line-height:1.3;margin-top:2px}
 .plan{width:100%;height:auto;max-height:40vh;background:#fff;border:2px solid var(--ink2);border-radius:16px;touch-action:none;user-select:none;-webkit-user-select:none;display:block}
 .plan .pr{cursor:grab}.plan .pr.bad rect{fill:#fecaca}
+.pw.full{position:fixed;inset:0;z-index:200;background:#F4F3F1;display:flex;flex-direction:column;padding:10px 14px;padding-bottom:max(10px,env(safe-area-inset-bottom));overflow:auto}
+.pw.full .plan{flex:1 1 0;min-height:48vh;max-height:none;height:0}
+.pw.full .floors{flex:none}
+.pwh{flex:none;display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:8px;font-size:16px}
+.pwh button{min-height:46px;padding:0 16px;border-radius:12px;border:0;background:var(--ink);color:#fff;font-weight:800;font-size:15px}
 .pbar{display:flex;gap:8px;margin-top:10px}
 .pbar button{flex:1;min-height:50px;border-radius:14px;border:2px solid var(--ink3);background:#fff;font-weight:800;font-size:14px;padding:0 8px;line-height:1.15}
 .pbar button[disabled]{opacity:.4}
@@ -518,8 +523,9 @@ function totals(){
 function itemsOf(r){
  var out=[];allItems(r.type).forEach(function(k){var q=r.items[k]||0,e=(r.exist&&r.exist[k])||0;if(q>0||e>0)out.push({k:k,l:ITEMS[k].l,s:ITEMS[k].sg,q:q,e:e});});return out;
 }
-function go(step){S.step=step;save();render();$('#panel').scrollTop=0;}
+function go(step){S.full=false;S.step=step;save();render();$('#panel').scrollTop=0;}
 
+document.addEventListener('keydown',function(e){if(e.key==='Escape'&&S.full){S.full=false;renderKeep();}});
 function render(){
  renderProg();
  var p=$('#panel');
@@ -598,7 +604,7 @@ function footNav(){
 function viewSeg(){
  return '<div class="seg" role="group" aria-label="Affichage"><button data-v="pick" class="'+(S.arr?'':'on')+'" aria-pressed="'+!S.arr+'">1. Choisir les pièces</button><button data-v="plan" class="'+(S.arr?'on':'')+'" aria-pressed="'+!!S.arr+'">2. Organiser le plan</button></div>';
 }
-function bindSeg(p){p.querySelectorAll('.seg [data-v]').forEach(function(b){b.onclick=function(){S.arr=b.dataset.v==='plan';renderKeep();};});}
+function bindSeg(p){p.querySelectorAll('.seg [data-v]').forEach(function(b){b.onclick=function(){S.full=false;S.arr=b.dataset.v==='plan';renderKeep();};});}
 function hex6(n){return '#'+('000000'+n.toString(16)).slice(-6);}
 function renderPlan(p){
  ensurePos(S.rooms);
@@ -622,14 +628,19 @@ function renderPlan(p){
    +'<text x="'+q.w/2+'" y="'+(q.d/2+.4)+'" text-anchor="middle" font-size=".32" fill="#44403C" font-family="system-ui,sans-serif" style="pointer-events:none">'+String(q.w).replace('.',',')+' × '+String(q.d).replace('.',',')+' m</text></g>';
  });
  p.innerHTML=floorBar()+viewSeg()+'<p class="mut" style="margin:0 0 8px"><b>Glissez chaque pièce</b> pour la placer comme chez vous.'+(ghost.length?' Le tracé en pointillés montre l’étage du dessous.':'')+'</p>'
+  +'<div class="pw'+(S.full?' full':'')+'" id="pw">'
+  +(S.full?'<div class="pwh"><b>Plan de l’installation</b><button id="bFullX">✕ Fermer</button></div>'+(levelsOf().length>1?floorBar():''):'')
   +'<svg class="plan" id="plan" viewBox="'+vx+' '+vz+' '+vw+' '+vh+'" role="img" aria-label="Plan de vos pièces">'+g+'</svg>'
-  +'<div class="pbar"><button id="bRot">↻ Pivoter la pièce</button><button id="bAuto">Placement automatique</button></div>'
-  +(function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];return r?'<div class="selbox"><b>Pièce choisie : '+esc(roomName(r))+'</b>'+nameHtml(r,'p_')+dimHtml(r,'p_')+'</div>':'';})();
+  +'<div class="pbar"><button id="bRot">↻ Pivoter</button><button id="bAuto">Placement auto</button>'+(S.full?'':'<button id="bFull">⤢ Plein écran</button>')+'</div>'
+  +(function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];return r?'<div class="selbox"><b>Pièce choisie : '+esc(roomName(r))+'</b>'+nameHtml(r,'p_')+dimHtml(r,'p_')+'</div>':'';})()
+  +'</div>';
  bindSeg(p);bindFloors(p);
  (function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];if(r)bindDim(r,'p_',renderKeep);})();
  footNav();
  $('#bRot').onclick=function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];if(!r)return;r.rot=!r.rot;settle(r);save();renderKeep();};
  $('#bAuto').onclick=function(){shelf(rs);save();renderKeep();};
+ if($('#bFull'))$('#bFull').onclick=function(){S.full=true;renderKeep();};
+ if($('#bFullX'))$('#bFullX').onclick=function(){S.full=false;renderKeep();};
  var svg=$('#plan'),drag=null;
  function pt(e){var m=svg.getScreenCTM().inverse(),q=svg.createSVGPoint();q.x=e.clientX;q.y=e.clientY;return q.matrixTransform(m);}
  svg.addEventListener('pointerdown',function(e){
@@ -650,6 +661,12 @@ function renderPlan(p){
    [q.z+q.d,q.z-d[1],q.z,q.z+q.d-d[1]].forEach(function(c){if(Math.abs(c-nz)<bz){bz=Math.abs(c-nz);mz=c;}});
   });
   var np={x:mx,z:mz},bad=collides(r,np,rs);
+  if(bad){/* on glisse le long de la pièce voisine plutôt que de se bloquer */
+   var ax={x:mx,z:r.pos.z},az={x:r.pos.x,z:mz};
+   if(!collides(r,ax,rs)&&Math.abs(mx-r.pos.x)>=Math.abs(mz-r.pos.z)){np=ax;bad=false;}
+   else if(!collides(r,az,rs)){np=az;bad=false;}
+   else if(!collides(r,ax,rs)){np=ax;bad=false;}
+  }
   drag.g.classList.toggle('bad',bad);
   if(!bad){r.pos=np;drag.g.setAttribute('transform','translate('+np.x+' '+np.z+')');drag.moved=true;}
  });
