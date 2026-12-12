@@ -8,7 +8,12 @@ export const MAX_QTE = 30;
 
 /** q = à ajouter, e = déjà en place (au moins l'un des deux ≥ 1). */
 export interface LigneInstallation { l: string; s?: string; q: number; e?: number }
-export interface PieceInstallation { nom: string; taille: string; items: LigneInstallation[] }
+/** niv = étage : -1 sous-sol, 0 rez-de-chaussée, 1.. étages. */
+export const NIV_MIN = -1;
+export const NIV_MAX = 3;
+export interface PieceInstallation { nom: string; taille: string; niv: number; items: LigneInstallation[] }
+export const nomNiveau = (n: number): string => (n < 0 ? "Sous-sol" : n === 0 ? "Rez-de-chaussée" : `Étage ${n}`);
+const niveau = (v: unknown): number => (typeof v === "number" && Number.isFinite(v) ? Math.max(NIV_MIN, Math.min(NIV_MAX, Math.trunc(v))) : 0);
 
 const lcFirst = (s: string) => s.charAt(0).toLowerCase() + s.slice(1);
 const txt = (v: unknown, max: number): string => (typeof v === "string" ? v.replace(/[\r\n\t]+/g, " ").trim().slice(0, max) : "");
@@ -36,7 +41,7 @@ export function nettoyerPieces(brut: unknown): PieceInstallation[] {
         }
       }
     }
-    out.push({ nom, taille: txt(o.taille, 20), items });
+    out.push({ nom, taille: txt(o.taille, 20), niv: niveau(o.niv), items });
   }
   return out;
 }
@@ -48,11 +53,15 @@ export function descriptionInstallation(projet: string, pieces: PieceInstallatio
   const liste = (items: LigneInstallation[], cle: "q" | "e") =>
     items.filter((i) => (i[cle] ?? 0) >= 1).map((i) => fmt(i, i[cle] as number)).join(", ");
   const avecExistant = pieces.some((p) => p.items.some((i) => (i.e ?? 0) >= 1));
-  for (const p of pieces) {
-    const tete = `${p.nom}${p.taille ? ` (${p.taille.toLowerCase()})` : ""}`;
-    const ajout = liste(p.items, "q");
-    if (!avecExistant) lignes.push(`• ${tete} : ${ajout || "rien de particulier"}`);
-    else lignes.push(`• ${tete} — déjà en place : ${liste(p.items, "e") || "rien"} ; à ajouter : ${ajout || "rien"}`);
+  const niveaux = Array.from(new Set(pieces.map((p) => p.niv))).sort((x, y) => x - y);
+  for (const n of niveaux) {
+    if (niveaux.length > 1) lignes.push(`— ${nomNiveau(n)} —`);
+    for (const p of pieces.filter((x) => x.niv === n)) {
+      const tete = `${p.nom}${p.taille ? ` (${p.taille.toLowerCase()})` : ""}`;
+      const ajout = liste(p.items, "q");
+      if (!avecExistant) lignes.push(`• ${tete} : ${ajout || "rien de particulier"}`);
+      else lignes.push(`• ${tete} — déjà en place : ${liste(p.items, "e") || "rien"} ; à ajouter : ${ajout || "rien"}`);
+    }
   }
   const somme = (cle: "q" | "e") => {
     const t = new Map<string, { n: number; i: LigneInstallation }>();
@@ -78,7 +87,7 @@ export function descriptionInstallation(projet: string, pieces: PieceInstallatio
 // (voir lib/plan-depuis-installation.ts).
 export const TYPES_PIECE_PLAN = ["entree", "couloir", "sejour", "cuisine", "chambre", "sdb", "wc", "bureau", "buanderie", "garage", "ext", "autre"] as const;
 export type TypePiecePlan = (typeof TYPES_PIECE_PLAN)[number];
-export interface PiecePlanClient { nom: string; type: TypePiecePlan; x: number; z: number; w: number; d: number }
+export interface PiecePlanClient { nom: string; type: TypePiecePlan; x: number; z: number; w: number; d: number; niv?: number }
 export interface PlanClient { v: 1; pieces: PiecePlanClient[] }
 
 const nb = (v: unknown, min: number, max: number): number | null =>
@@ -95,7 +104,7 @@ export function nettoyerPlan(brut: unknown): PlanClient | null {
     const type = (TYPES_PIECE_PLAN as readonly string[]).includes(o.type as string) ? (o.type as TypePiecePlan) : null;
     const x = nb(o.x, -500, 500), z = nb(o.z, -500, 500), w = nb(o.w, 0.5, 30), d = nb(o.d, 0.5, 30);
     if (!nom || !type || x === null || z === null || w === null || d === null) continue;
-    pieces.push({ nom, type, x, z, w, d });
+    pieces.push({ nom, type, x, z, w, d, niv: niveau(o.niv) });
   }
   return pieces.length ? { v: 1, pieces } : null;
 }

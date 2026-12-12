@@ -21,17 +21,25 @@ export function niveauxDepuisPlanInstallation(brut: string | null | undefined): 
   const valides = plan.pieces.filter(p => p && (TYPES_PIECE_PLAN as readonly string[]).includes(p.type)
     && [p.x, p.z, p.w, p.d].every(n => typeof n === "number" && Number.isFinite(n)) && p.w > 0 && p.d > 0);
   if (!valides.length) return null;
-  // Origine : le plan démarre à 1 m du coin haut-gauche (marge pour les murs et les cotes).
+  // Origine : le plan démarre à 1 m du coin haut-gauche (marge pour les murs et les cotes), identique pour tous les étages
+  // afin que les pièces d'un étage restent au-dessus de celles du dessous.
   const minX = Math.min(...valides.map(p => p.x)), minZ = Math.min(...valides.map(p => p.z));
-  const pieces: Piece[] = valides.map((p, i) => {
-    const x = Math.round((p.x - minX + 1) * 100) / 100, y = Math.round((p.z - minZ + 1) * 100) / 100;
-    return {
-      id: i + 1,
-      nom: p.nom,
-      type: TYPE_VOLTAPP[p.type],
-      contour: [{ x, y }, { x: x + p.w, y }, { x: x + p.w, y: y + p.d }, { x, y: y + p.d }],
-      appareillages: [],
-    };
-  });
-  return [{ id: 1, nom: "Rez-de-chaussée", type: "rdc", ordre: 0, pieces }];
+  const etages = Array.from(new Set(valides.map(p => Math.trunc(p.niv ?? 0)))).sort((a, b) => a - b);
+  let idPiece = 0;
+  return etages.map((niv, i): Niveau => ({
+    id: i + 1,
+    nom: niv < 0 ? "Sous-sol" : niv === 0 ? "Rez-de-chaussée" : `Étage ${niv}`,
+    type: niv < 0 ? "sous_sol" : niv === 0 ? "rdc" : "etage",
+    ordre: niv,
+    pieces: valides.filter(p => Math.trunc(p.niv ?? 0) === niv).map((p): Piece => {
+      const x = Math.round((p.x - minX + 1) * 100) / 100, y = Math.round((p.z - minZ + 1) * 100) / 100;
+      return {
+        id: ++idPiece,
+        nom: p.nom,
+        type: TYPE_VOLTAPP[p.type],
+        contour: [{ x, y }, { x: x + p.w, y }, { x: x + p.w, y: y + p.d }, { x, y: y + p.d }],
+        appareillages: [],
+      };
+    }),
+  }));
 }

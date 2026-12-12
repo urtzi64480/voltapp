@@ -103,6 +103,12 @@ p{margin:0 0 10px;line-height:1.45}
 label.f2{display:block;font-size:13px;color:var(--ink5);margin-bottom:2px}
 .selbox{background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:4px 14px 14px;margin-top:12px}
 .selbox b{display:block;margin-top:10px;font-size:15px}
+.floors{display:flex;gap:8px;overflow-x:auto;margin:0 -16px 10px;padding:2px 16px;scrollbar-width:none}
+.floors::-webkit-scrollbar{display:none}
+.fl{flex:none;min-height:54px;padding:6px 14px;border-radius:14px;border:2px solid var(--ink3);background:#fff;font-weight:800;font-size:14px;text-align:left;line-height:1.2}
+.fl small{display:block;font-weight:600;font-size:12px;color:var(--ink5)}
+.fl.on{background:var(--ink);border-color:var(--ink);color:#fff}.fl.on small{color:#d6d3d1}
+.fl.add{border-style:dashed;color:var(--ink7);align-self:stretch}
 .alert{margin:-2px 0 10px;background:var(--warnbg);color:#78350F;border-radius:12px;padding:9px 12px;font-size:13px;line-height:1.35}
 .note{background:#fff;border:1px dashed var(--ink3);border-radius:14px;padding:10px 12px;font-size:13px;color:var(--ink7);line-height:1.4;margin-bottom:12px}
 .rec{background:#fff;border:2px solid var(--ink2);border-radius:16px;padding:12px;margin-bottom:8px}
@@ -249,7 +255,7 @@ function roomDims(r){var d=r.dim?[r.dim.w,r.dim.d]:ROOMS[r.type].sz[r.size];retu
 /* Disposition : r.pos = {x,z} en mètres (coin haut-gauche), r.rot = pivotée de 90°. */
 function rectOf(r,q){var d=roomDims(r);q=q||r.pos||{x:0,z:0};return {x:q.x,z:q.z,w:d[0],d:d[1]};}
 function hit(a,b){return a.x<b.x+b.w-.01&&a.x+a.w>b.x+.01&&a.z<b.z+b.d-.01&&a.z+a.d>b.z+.01;}
-function collides(r,q,rs){var a=rectOf(r,q);return rs.some(function(o){return o!==r&&o.pos&&hit(a,rectOf(o));});}
+function collides(r,q,rs){var a=rectOf(r,q);return rs.some(function(o){return o!==r&&(o.lv|0)===(r.lv|0)&&o.pos&&hit(a,rectOf(o));});}
 function snap5(v){return Math.round(v*2)/2;}
 /* Rangement « en étagères » (disposition automatique). */
 function shelf(rs){
@@ -258,7 +264,7 @@ function shelf(rs){
 }
 /* Première place libre, au plus près des pièces déjà posées. */
 function findFree(r,rs){
- var others=rs.filter(function(o){return o!==r&&o.pos;});
+ var others=rs.filter(function(o){return o!==r&&(o.lv|0)===(r.lv|0)&&o.pos;});
  if(!others.length)return {x:0,z:0};
  var d=roomDims(r),cx=0,cz=0,best=null,bs=1e9,c=[];
  others.forEach(function(o){var q=rectOf(o);cx+=q.x+q.w/2;cz+=q.z+q.d/2;});cx/=others.length;cz/=others.length;
@@ -267,31 +273,42 @@ function findFree(r,rs){
  return best||{x:Math.max.apply(null,others.map(function(o){var q=rectOf(o);return q.x+q.w;}))+.5,z:0};
 }
 function ensurePos(rs){
- if(rs.length&&rs.every(function(r){return !r.pos;})){shelf(rs);return;}
- rs.forEach(function(r){if(!r.pos)r.pos=findFree(r,rs);});
+ var by={};rs.forEach(function(r){(by[r.lv|0]=by[r.lv|0]||[]).push(r);});
+ Object.keys(by).forEach(function(k){var g=by[k];
+  if(g.every(function(r){return !r.pos;}))shelf(g);
+  else g.forEach(function(r){if(!r.pos)r.pos=findFree(r,g);});
+ });
 }
 /* Après un changement de taille ou de sens : si la pièce en chevauche une autre, on lui trouve une place libre. */
 function settle(r){if(r.pos&&collides(r,r.pos,S.rooms))r.pos=findFree(r,S.rooms);}
 function roomArea(r){var d=roomDims(r);return Math.round(d[0]*d[1]);}
 
 /* ================= État ================= */
-var S={more:{},step:0,projet:'',rooms:[],cur:0,uid:0,contact:{name:'',phone:'',commune:'',email:'',msg:'',consent:false},sending:false,sent:false,err:''};
+var S={lv:0,lvls:[0],more:{},step:0,projet:'',rooms:[],cur:0,uid:0,contact:{name:'',phone:'',commune:'',email:'',msg:'',consent:false},sending:false,sent:false,err:''};
 var PROJETS={renove:'Je rénove',construis:'Je construis',ajoute:'J’ajoute un équipement'};
-function save(){try{localStorage.setItem(KEY,JSON.stringify({step:S.step,projet:S.projet,rooms:S.rooms,cur:S.cur,uid:S.uid,contact:{name:S.contact.name,phone:S.contact.phone,commune:S.contact.commune,email:S.contact.email,msg:S.contact.msg}}));}catch(e){}}
-function loadSaved(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.rooms&&s.rooms.length&&s.projet){s.rooms.forEach(function(r){if(!ROOMS[r.type]){r.nom=r.nom||'Pièce';r.type='autre';}});return s;}}catch(e){}return null;}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({step:S.step,projet:S.projet,rooms:S.rooms,lvls:S.lvls,cur:S.cur,uid:S.uid,contact:{name:S.contact.name,phone:S.contact.phone,commune:S.contact.commune,email:S.contact.email,msg:S.contact.msg}}));}catch(e){}}
+function loadSaved(){try{var s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.rooms&&s.rooms.length&&s.projet){s.rooms.forEach(function(r){if(!ROOMS[r.type]){r.nom=r.nom||'Pièce';r.type='autre';}r.lv=r.lv|0;});return s;}}catch(e){}return null;}
 function clearSaved(){try{localStorage.removeItem(KEY);}catch(e){}}
+/* Étages : r.lv = -1 sous-sol, 0 rez-de-chaussée, 1.. étages (S.lv = étage affiché à l'étape 2). */
+var LV_MIN=-1,LV_MAX=3,SL=2.8;
+function lvName(l){return l<0?'Sous-sol':(l===0?'Rez-de-chaussée':'Étage '+l);}
+function lvShort(l){return l<0?'Sous-sol':(l===0?'RDC':'Étage '+l);}
+function roomsAt(l){return S.rooms.filter(function(r){return (r.lv|0)===l;});}
+function levelsOf(){var o={0:1};(S.lvls||[]).forEach(function(l){o[l]=1;});S.rooms.forEach(function(r){o[r.lv|0]=1;});return Object.keys(o).map(Number).sort(function(a,b){return a-b;});}
+function multiLv(){var o={};S.rooms.forEach(function(r){o[r.lv|0]=1;});return Object.keys(o).length>1;}
+function sortRooms(){S.rooms.sort(function(a,b){return (a.lv|0)-(b.lv|0)||a.id-b.id;});}
 function roomName(r){
  if(r.nom&&String(r.nom).trim())return String(r.nom).trim();
  var same=S.rooms.filter(function(x){return x.type===r.type;});
  return ROOMS[r.type].l+(same.length>1?' '+(same.indexOf(r)+1):'');
 }
 function addRoom(type){
- var r={id:++S.uid,type:type,size:1,items:{},exist:{},touched:{}};
+ var r={id:++S.uid,type:type,lv:S.lv|0,size:1,items:{},exist:{},touched:{}};
  applyDefaults(r);
- S.rooms.push(r);ensurePos(S.rooms);
+ S.rooms.push(r);sortRooms();ensurePos(S.rooms);
 }
 function removeLast(type){
- for(var i=S.rooms.length-1;i>=0;i--){if(S.rooms[i].type===type){S.rooms.splice(i,1);break;}}
+ for(var i=S.rooms.length-1;i>=0;i--){if(S.rooms[i].type===type&&(S.rooms[i].lv|0)===(S.lv|0)){S.rooms.splice(i,1);break;}}
  if(S.cur>=S.rooms.length)S.cur=Math.max(0,S.rooms.length-1);
 }
 /* Minimum de la norme, diminué de ce qui existe déjà (jamais en dessous de 0). */
@@ -325,7 +342,7 @@ var gl={ok:false};
  var sun=new THREE.DirectionalLight(0xffffff,.38);sun.position.set(6,12,8);scene.add(sun);
  var ground=new THREE.Mesh(new THREE.PlaneGeometry(160,160),new THREE.MeshLambertMaterial({color:0xd0d9e1}));ground.rotation.x=-Math.PI/2;ground.position.y=-.03;scene.add(ground);
  var world=new THREE.Group();scene.add(world);
- var V3=THREE.Vector3,H=2.5;
+ var V3=THREE.Vector3,H=2.5;/* SL = hauteur d'un étage (global) */
  var cam={tgt:new V3(3,.6,2),goalTgt:new V3(3,.6,2),rad:12,goalRad:12,az:.62,pol:.82,auto:true,t:0,minR:3,maxR:60};
  var reduce=window.matchMedia&&window.matchMedia('(prefers-reduced-motion:reduce)').matches;
  if(reduce)cam.auto=false;
@@ -397,11 +414,14 @@ var gl={ok:false};
   for(var i=0;i<n;i++){var c=i%cols,r=Math.floor(i/cols);out.push([L.x+L.w*(c+.5)/cols,L.z+L.d*(r+.5)/rows]);}
   return out;
  }
- gl.show=function(rs,cur,focus){
-  var lay=layout(rs),minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9;
+ gl.show=function(rs,cur,focus,maxLv){
+  if(maxLv===undefined)maxLv=99;
+  var lay=layout(rs),minX=1e9,maxX=-1e9,minZ=1e9,maxZ=-1e9,vmin=99,vmax=-99;
   var prev=keys;keys={};
   clearWorld();
   rs.forEach(function(r,ri){
+   if((r.lv|0)>maxLv)return;
+   var n0=world.children.length;vmin=Math.min(vmin,r.lv|0);vmax=Math.max(vmax,r.lv|0);
    var L=lay[ri],def=ROOMS[r.type],active=(cur===ri);
    minX=Math.min(minX,L.x);maxX=Math.max(maxX,L.x+L.w);minZ=Math.min(minZ,L.z);maxZ=Math.max(maxZ,L.z+L.d);
    var fc=new THREE.Color(def.col);if(focus&&!active)fc.lerp(new THREE.Color(0xe6e6e6),.55);
@@ -432,13 +452,14 @@ var gl={ok:false};
     if(!prev[key]&&gl.pop){p.scale.setScalar(.01);p.userData.pop=0;}
     keys[key]=1;world.add(p);
    });
+   var off=(r.lv|0)*SL;if(off)for(var qi=n0;qi<world.children.length;qi++)world.children[qi].position.y+=off;
   });
   gl.pop=true;
-  if(!rs.length){cam.goalTgt.set(0,.6,0);return;}
+  if(!rs.length||vmin>vmax){cam.goalTgt.set(0,.6,0);return;}
   var asp=Math.max(.3,renderer.domElement.clientWidth/Math.max(1,renderer.domElement.clientHeight)),vf=45*Math.PI/180,hf=2*Math.atan(Math.tan(vf/2)*asp);
-  function fit(x0,x1,z0,z1){var hd=Math.hypot(x1-x0,z1-z0)/2;return Math.max((hd*1.2+1)/Math.tan(Math.min(vf,hf)/2),6);}
-  if(focus&&rs[cur]){var L2=lay[cur];cam.goalTgt.set(L2.x+L2.w/2,.8,L2.z+L2.d/2);cam.goalRad=fit(L2.x,L2.x+L2.w,L2.z,L2.z+L2.d);}
-  else{cam.goalTgt.set((minX+maxX)/2,.6,(minZ+maxZ)/2);cam.goalRad=fit(minX,maxX,minZ,maxZ);}
+  function fit(x0,x1,z0,z1,dy){var hd=Math.hypot(x1-x0,z1-z0,dy||0)/2;return Math.max((hd*1.2+1)/Math.tan(Math.min(vf,hf)/2),6);}
+  if(focus&&rs[cur]){var L2=lay[cur];cam.goalTgt.set(L2.x+L2.w/2,.8+(rs[cur].lv|0)*SL,L2.z+L2.d/2);cam.goalRad=fit(L2.x,L2.x+L2.w,L2.z,L2.z+L2.d);}
+  else{cam.goalTgt.set((minX+maxX)/2,.6+(vmin+vmax)/2*SL,(minZ+maxZ)/2);cam.goalRad=fit(minX,maxX,minZ,maxZ,(vmax-vmin)*SL);}
   cam.maxR=cam.goalRad*2.2;
  };
  /* interaction : glisser = tourner, pincer / molette = zoom */
@@ -476,8 +497,8 @@ var DEMO=[{id:-1,type:'sejour',size:1,items:{prise:5,inter:1,lum:2,vr:2,rj45:1}}
 function show3D(){
  if(!gl.ok)return;
  if(S.step<=1){gl.show(DEMO,-1,false);}
- else if(S.step===2){gl.show(S.rooms,-1,false);}
- else if(S.step===3){gl.show(S.rooms,S.cur,true);}
+ else if(S.step===2){gl.show(S.rooms,-1,false,S.lv|0);}
+ else if(S.step===3){gl.show(S.rooms,S.cur,true,((S.rooms[S.cur]||{}).lv|0));}
  else{gl.show(S.rooms,-1,false);}
 }
 if(gl.ok)gl.refit=show3D;
@@ -516,8 +537,8 @@ function renderWelcome(p){
  +'<div class="list"><div class="li"><b>⏱️</b><span>2 minutes seulement</span></div><div class="li"><b>📐</b><span>Aucune mesure à saisir</span></div><div class="li"><b>✅</b><span>Les conseils de la norme NF C 15-100 sont intégrés</span></div></div>'
  +(sv?'<div class="note">Vous avez une saisie en cours ('+sv.rooms.length+' pièce'+(sv.rooms.length>1?'s':'')+').</div>':'');
  setFoot((sv?'<button class="btn ghost" id="bReprise">Reprendre</button>':'')+'<button class="btn" id="bStart">Commencer</button>');
- $('#bStart').onclick=function(){if(sv){S.rooms=[];S.projet='';S.cur=0;clearSaved();}go(1);};
- if(sv)$('#bReprise').onclick=function(){S.projet=sv.projet;S.rooms=sv.rooms;S.cur=sv.cur||0;S.uid=sv.uid||sv.rooms.length+1;var c=sv.contact||{};S.contact.name=c.name||'';S.contact.phone=c.phone||'';S.contact.commune=c.commune||'';S.contact.email=c.email||'';S.contact.msg=c.msg||'';go(Math.max(2,Math.min(4,sv.step||2)));};
+ $('#bStart').onclick=function(){if(sv){S.rooms=[];S.lvls=[0];S.lv=0;S.projet='';S.cur=0;clearSaved();}go(1);};
+ if(sv)$('#bReprise').onclick=function(){S.projet=sv.projet;S.rooms=sv.rooms;S.lvls=sv.lvls||[0];S.lv=0;sortRooms();S.cur=sv.cur||0;S.uid=sv.uid||sv.rooms.length+1;var c=sv.contact||{};S.contact.name=c.name||'';S.contact.phone=c.phone||'';S.contact.commune=c.commune||'';S.contact.email=c.email||'';S.contact.msg=c.msg||'';go(Math.max(2,Math.min(4,sv.step||2)));};
 }
 function renderProjet(p){
  var opts=[['renove','🏠','Je rénove','Mon logement existe, je le remets à niveau'],['construis','🧱','Je construis','Maison neuve, extension ou rénovation lourde'],['ajoute','➕','J’ajoute un équipement','Une borne de recharge, une cuisine, quelques prises…']];
@@ -529,11 +550,11 @@ function renderProjet(p){
  $('#bNext').onclick=function(){go(2);};
  p.querySelectorAll('.choice').forEach(function(b){b.onclick=function(){
   var np=b.dataset.p;
-  if(S.projet&&S.projet!==np&&S.rooms.length){S.rooms=[];S.cur=0;}
+  if(S.projet&&S.projet!==np&&S.rooms.length){S.rooms=[];S.lvls=[0];S.lv=0;S.cur=0;}
   S.projet=np;save();render();setTimeout(function(){if(S.step===1)go(2);},180);
  };});
 }
-function roomCount(t){return S.rooms.filter(function(r){return r.type===t;}).length;}
+function roomCount(t){return S.rooms.filter(function(r){return r.type===t&&(r.lv|0)===(S.lv|0);}).length;}
 function fmtM(v){return String(Math.round(v*10)/10).replace('.',',');}
 function nameHtml(r,pfx){
  return r.type==='autre'?'<label class="f" for="'+pfx+'nm">Nom de la pièce</label><input type="text" id="'+pfx+'nm" maxlength="30" value="'+esc(r.nom||'')+'" placeholder="Ex. : atelier, cellier, véranda…">':'';
@@ -555,36 +576,58 @@ function bindDim(r,pfx,after){
  }
  ['w','d'].forEach(function(k){$('#'+pfx+k).addEventListener('change',apply);});
 }
+function floorBar(){
+ var ls=levelsOf(),cur=S.lv|0,top=ls[ls.length-1],bot=ls[0];
+ var h='<div class="floors" role="group" aria-label="Étage">'+ls.map(function(l){var n=roomsAt(l).length;return '<button class="fl'+(l===cur?' on':'')+'" data-l="'+l+'" aria-pressed="'+(l===cur)+'">'+lvName(l)+'<small>'+(n?n+' pièce'+(n>1?'s':''):'vide')+'</small></button>';}).join('');
+ if(top<LV_MAX)h+='<button class="fl add" data-addl="up">＋ Ajouter un étage</button>';
+ if(bot>=0)h+='<button class="fl add" data-addl="down">＋ Sous-sol</button>';
+ if(cur!==0&&!roomsAt(cur).length&&(cur===top||cur===bot))h+='<button class="fl add" data-rml="1">Retirer cet étage</button>';
+ return h+'</div>';
+}
+function bindFloors(p){
+ p.querySelectorAll('.fl[data-l]').forEach(function(b){b.onclick=function(){S.lv=+b.dataset.l;renderKeep();};});
+ p.querySelectorAll('.fl[data-addl]').forEach(function(b){b.onclick=function(){var ls=levelsOf(),n=b.dataset.addl==='up'?ls[ls.length-1]+1:ls[0]-1;if(S.lvls.indexOf(n)<0)S.lvls.push(n);S.lv=n;save();renderKeep();};});
+ p.querySelectorAll('.fl[data-rml]').forEach(function(b){b.onclick=function(){var c=S.lv|0;S.lvls=S.lvls.filter(function(l){return l!==c;});S.lv=c>0?c-1:c+1;save();renderKeep();};});
+}
+function footNav(){
+ var n=S.rooms.length;
+ setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext"'+(n?'':' disabled')+'>Continuer'+(n?' ('+n+' pièce'+(n>1?'s':'')+')':'')+'</button>');
+ $('#bBack').onclick=function(){go(1);};
+ $('#bNext').onclick=function(){S.cur=0;S.mode='';go(3);};
+}
 function viewSeg(){
  return '<div class="seg" role="group" aria-label="Affichage"><button data-v="pick" class="'+(S.arr?'':'on')+'" aria-pressed="'+!S.arr+'">1. Choisir les pièces</button><button data-v="plan" class="'+(S.arr?'on':'')+'" aria-pressed="'+!!S.arr+'">2. Organiser le plan</button></div>';
 }
 function bindSeg(p){p.querySelectorAll('.seg [data-v]').forEach(function(b){b.onclick=function(){S.arr=b.dataset.v==='plan';renderKeep();};});}
 function hex6(n){return '#'+('000000'+n.toString(16)).slice(-6);}
 function renderPlan(p){
- var rs=S.rooms;ensurePos(rs);
+ ensurePos(S.rooms);
+ var lvc=S.lv|0,rs=roomsAt(lvc),ghost=roomsAt(lvc-1);
+ if(!rs.length){
+  p.innerHTML=floorBar()+viewSeg()+'<p class="mut">Aucune pièce à cet étage. Passez sur « 1. Choisir les pièces » pour en ajouter.</p>';
+  bindFloors(p);bindSeg(p);footNav();return;
+ }
  if(!rs.some(function(r){return r.id===S.sel;}))S.sel=rs[rs.length-1].id;
  var x0=1e9,x1=-1e9,z0=1e9,z1=-1e9;
- rs.forEach(function(r){var q=rectOf(r);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x+q.w);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z+q.d);});
+ rs.concat(ghost).forEach(function(r){var q=rectOf(r);x0=Math.min(x0,q.x);x1=Math.max(x1,q.x+q.w);z0=Math.min(z0,q.z);z1=Math.max(z1,q.z+q.d);});
  var vw=Math.max(x1-x0+3,11),vh=Math.max(z1-z0+3,7),vx=(x0+x1)/2-vw/2,vz=(z0+z1)/2-vh/2;
  var g='';
  for(var gx=Math.ceil(vx);gx<vx+vw;gx++)g+='<line x1="'+gx+'" y1="'+vz+'" x2="'+gx+'" y2="'+(vz+vh)+'" stroke="#EFEDEA" stroke-width=".04"/>';
  for(var gz=Math.ceil(vz);gz<vz+vh;gz++)g+='<line x1="'+vx+'" y1="'+gz+'" x2="'+(vx+vw)+'" y2="'+gz+'" stroke="#EFEDEA" stroke-width=".04"/>';
+ ghost.forEach(function(r){var q=rectOf(r);g+='<rect x="'+q.x+'" y="'+q.z+'" width="'+q.w+'" height="'+q.d+'" rx=".12" fill="none" stroke="#A8A29E" stroke-width=".07" stroke-dasharray=".25 .2" style="pointer-events:none"/><text x="'+(q.x+q.w/2)+'" y="'+(q.z+q.d/2)+'" text-anchor="middle" font-size=".32" fill="#A8A29E" font-family="system-ui,sans-serif" style="pointer-events:none">'+esc(roomName(r))+'</text>';});
  rs.forEach(function(r,i){
   var q=rectOf(r),on=r.id===S.sel,nm=roomName(r),fs=Math.max(.3,Math.min(.5,q.w/(nm.length*.6)));
   g+='<g class="pr" data-i="'+i+'" transform="translate('+q.x+' '+q.z+')"><rect width="'+q.w+'" height="'+q.d+'" rx=".12" fill="'+hex6(ROOMS[r.type].col)+'" stroke="#1C1917" stroke-width="'+(on?.14:.06)+'"/>'
    +'<text x="'+q.w/2+'" y="'+(q.d/2-.05)+'" text-anchor="middle" font-size="'+fs+'" font-weight="800" fill="#1C1917" font-family="system-ui,sans-serif" style="pointer-events:none">'+ROOMS[r.type].ico+' '+esc(nm)+'</text>'
    +'<text x="'+q.w/2+'" y="'+(q.d/2+.4)+'" text-anchor="middle" font-size=".32" fill="#44403C" font-family="system-ui,sans-serif" style="pointer-events:none">'+String(q.w).replace('.',',')+' × '+String(q.d).replace('.',',')+' m</text></g>';
  });
- p.innerHTML=viewSeg()+'<p class="mut" style="margin:0 0 8px"><b>Glissez chaque pièce</b> pour la placer comme chez vous.</p>'
+ p.innerHTML=floorBar()+viewSeg()+'<p class="mut" style="margin:0 0 8px"><b>Glissez chaque pièce</b> pour la placer comme chez vous.'+(ghost.length?' Le tracé en pointillés montre l’étage du dessous.':'')+'</p>'
   +'<svg class="plan" id="plan" viewBox="'+vx+' '+vz+' '+vw+' '+vh+'" role="img" aria-label="Plan de vos pièces">'+g+'</svg>'
   +'<div class="pbar"><button id="bRot">↻ Pivoter la pièce</button><button id="bAuto">Placement automatique</button></div>'
   +(function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];return r?'<div class="selbox"><b>Pièce choisie : '+esc(roomName(r))+'</b>'+nameHtml(r,'p_')+dimHtml(r,'p_')+'</div>':'';})();
- bindSeg(p);
+ bindSeg(p);bindFloors(p);
  (function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];if(r)bindDim(r,'p_',renderKeep);})();
- var n=rs.length;
- setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext">Continuer ('+n+' pièce'+(n>1?'s':'')+')</button>');
- $('#bBack').onclick=function(){go(1);};
- $('#bNext').onclick=function(){S.cur=0;S.mode='';go(3);};
+ footNav();
  $('#bRot').onclick=function(){var r=rs.filter(function(x){return x.id===S.sel;})[0];if(!r)return;r.rot=!r.rot;settle(r);save();renderKeep();};
  $('#bAuto').onclick=function(){shelf(rs);save();renderKeep();};
  var svg=$('#plan'),drag=null;
@@ -619,18 +662,14 @@ function renderPlan(p){
 function renderRooms(p){
  if(S.rooms.length<2)S.arr=false;
  if(S.arr){renderPlan(p);return;}
- p.innerHTML=(S.rooms.length>1?viewSeg():'')+'<h2>Quelles pièces sont concernées ?</h2><p class="mut">Touchez une pièce pour l’ajouter. Vous voyez la maquette se construire au-dessus.</p><div class="grid" id="rg">'
+ p.innerHTML=floorBar()+(S.rooms.length>1?viewSeg():'')+'<h2>'+(levelsOf().length>1?'Pièces : '+lvName(S.lv|0):'Quelles pièces sont concernées ?')+'</h2><p class="mut">Touchez une pièce pour l’ajouter. Vous voyez la maquette se construire au-dessus.</p><div class="grid" id="rg">'
  +ROOM_ORDER.map(function(t){
   var n=roomCount(t),d=ROOMS[t];
   return '<div class="rc'+(n?' on':'')+'" data-t="'+t+'">'+(n?'':'<button class="tap" data-add="'+t+'" aria-label="Ajouter : '+d.l+'"></button>')+'<span class="em">'+d.ico+'</span><b>'+d.l+'</b>'+(d.hint?'<span class="mut" style="font-size:12px;line-height:1.25">'+d.hint+'</span>':'')
   +(n?'<div class="qty"><button data-m="'+t+'" aria-label="Retirer">−</button><output>'+n+'</output><button data-add="'+t+'" aria-label="Ajouter">+</button></div>':'<span class="mut">Ajouter</span>')+'</div>';
  }).join('')+'</div>';
- var n=S.rooms.length;
- setFoot('<button class="btn ghost" id="bBack">Retour</button><button class="btn" id="bNext"'+(n?'':' disabled')+'>Continuer'+(n?' ('+n+' pièce'+(n>1?'s':'')+')':'')+'</button>');
- bindSeg(p);
- $('#bBack').onclick=function(){go(1);};
- $('#bNext').onclick=function(){S.cur=0;S.mode='';go(3);};
- p.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(e){e.stopPropagation();addRoom(b.dataset.add);S.cur=S.rooms.length-1;save();renderKeep();};});
+ footNav();bindSeg(p);bindFloors(p);
+ p.querySelectorAll('[data-add]').forEach(function(b){b.onclick=function(e){e.stopPropagation();addRoom(b.dataset.add);save();renderKeep();};});
  p.querySelectorAll('[data-m]').forEach(function(b){b.onclick=function(e){e.stopPropagation();removeLast(b.dataset.m);save();renderKeep();};});
 }
 function renderKeep(){var st=$('#panel').scrollTop;render();$('#panel').scrollTop=st;}
@@ -640,8 +679,8 @@ function renderEquip(p){
  if(S.projet==='construis')S.mode='add';else if(!S.mode)S.mode='exist';
  var md=S.mode,ex=md==='exist',def=ROOMS[r.type],w=ex?{}:warnings(r),dims=def.sz;
  function cnt(o){var n=0;Object.keys(o).forEach(function(k){n+=o[k]||0;});return n;}
- var tabs='<div class="tabs" id="tabs">'+S.rooms.map(function(x,i){return '<button class="tab'+(i===S.cur?' on':'')+'" data-i="'+i+'">'+ROOMS[x.type].ico+' '+esc(roomName(x))+'</button>';}).join('')+'</div>';
- var h=tabs+'<h2>'+def.ico+' '+esc(roomName(r))+'</h2>'+(S.rooms.length>1?'<p class="mut" style="margin-top:-6px">Pièce '+(S.cur+1)+' sur '+S.rooms.length+'</p>':'');
+ var tabs='<div class="tabs" id="tabs">'+S.rooms.map(function(x,i){return '<button class="tab'+(i===S.cur?' on':'')+'" data-i="'+i+'">'+(multiLv()?'<small style="display:block;font-weight:600;font-size:11px;opacity:.7">'+lvShort(x.lv|0)+'</small>':'')+ROOMS[x.type].ico+' '+esc(roomName(x))+'</button>';}).join('')+'</div>';
+ var h=tabs+'<h2>'+def.ico+' '+esc(roomName(r))+'</h2>'+(S.rooms.length>1?'<p class="mut" style="margin-top:-6px">Pièce '+(S.cur+1)+' sur '+S.rooms.length+(multiLv()?' · '+lvName(r.lv|0):'')+'</p>':'');
  h+=nameHtml(r,'e_');
  if(def.sz[0][0]!==def.sz[2][0]||def.sz[0][1]!==def.sz[2][1]){
   h+='<h3>Taille de la pièce</h3><div class="chips">'+dims.map(function(d,i){return '<button class="chip'+(r.size===i?' on':'')+'" data-s="'+i+'">'+SIZE_LBL[i]+'<small>≈ '+Math.round(d[0]*d[1])+' m²</small></button>';}).join('')+'</div>';
@@ -696,9 +735,11 @@ function recTags(it){
 }
 function renderSend(p){
   var h='<h2>Votre projet</h2><p class="mut">'+esc(PROJETS[S.projet]||'')+' · '+S.rooms.length+' pièce'+(S.rooms.length>1?'s':'')+'</p>';
+ var lastLv=null;
  h+=S.rooms.map(function(r){
-  var it=itemsOf(r);
-  return '<div class="rec"><b>'+ROOMS[r.type].ico+' '+esc(roomName(r))+'</b>'+(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?' <em class="mut" style="font-style:normal">· '+SIZE_LBL[r.size].toLowerCase()+'</em>':'')+''+recTags(it)+'</div>';
+  var it=itemsOf(r),hd='';
+  if(multiLv()&&(r.lv|0)!==lastLv){lastLv=r.lv|0;hd='<h3>'+lvName(lastLv)+'</h3>';}
+  return hd+'<div class="rec"><b>'+ROOMS[r.type].ico+' '+esc(roomName(r))+'</b>'+(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?' <em class="mut" style="font-style:normal">· '+SIZE_LBL[r.size].toLowerCase()+'</em>':'')+''+recTags(it)+'</div>';
  }).join('');
  h+='<h3>Pour recevoir votre chiffrage</h3>'
  +'<label class="f" for="fn">Votre nom</label><input type="text" id="fn" autocomplete="name" maxlength="80" value="'+esc(S.contact.name)+'"><div class="errmsg" id="en"></div>'
@@ -738,8 +779,8 @@ function send(){
   projet:PROJETS[S.projet]||'',
   name:c.name.trim(),phone:c.phone.trim(),commune:c.commune.trim(),email:(c.email||'').trim(),message:(c.msg||'').trim(),consent:true,
   honeypot:($('#fh')||{}).value||'',loadedAt:LOADED_AT,
-  plan:S.rooms.map(function(r){var q=rectOf(r);return {nom:roomName(r),type:r.type,x:q.x,z:q.z,w:q.w,d:q.d};}),
-  rooms:S.rooms.map(function(r){return {nom:roomName(r),taille:r.dim?fmtM(r.dim.w)+' × '+fmtM(r.dim.d)+' m':(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?SIZE_LBL[r.size]:''),items:itemsOf(r).map(function(i){return {l:i.l,s:i.s,q:i.q,e:i.e};})};})
+  plan:S.rooms.map(function(r){var q=rectOf(r);return {niv:r.lv|0,nom:roomName(r),type:r.type,x:q.x,z:q.z,w:q.w,d:q.d};}),
+  rooms:S.rooms.map(function(r){return {niv:r.lv|0,nom:roomName(r),taille:r.dim?fmtM(r.dim.w)+' × '+fmtM(r.dim.d)+' m':(ROOMS[r.type].sz[0][0]!==ROOMS[r.type].sz[2][0]?SIZE_LBL[r.size]:''),items:itemsOf(r).map(function(i){return {l:i.l,s:i.s,q:i.q,e:i.e};})};})
  };
  fetch('/api/public/installation-lead',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
  .then(function(r){return r.json().catch(function(){return {};}).then(function(j){return {ok:r.ok,j:j};});})

@@ -8,8 +8,8 @@ describe("nettoyerPieces", () => {
     expect(nettoyerPieces({})).toEqual([]);
   });
   it("garde les quantités entières entre 1 et le maximum, ignore le reste", () => {
-    const r = nettoyerPieces([{ nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises", q: 4.9 }, { l: "Four", q: 0 }, { l: "Plaque", q: -2 }, { l: "Lave", q: 999 }, { l: "", q: 2 }, { l: "Texte", q: "3" }] }]);
-    expect(r).toEqual([{ nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises", q: 4 }, { l: "Lave", q: MAX_QTE }] }]);
+    const r = nettoyerPieces([{ nom: "Cuisine", taille: "Moyenne", niv: 0, items: [{ l: "Prises", q: 4.9 }, { l: "Four", q: 0 }, { l: "Plaque", q: -2 }, { l: "Lave", q: 999 }, { l: "", q: 2 }, { l: "Texte", q: "3" }] }]);
+    expect(r).toEqual([{ nom: "Cuisine", taille: "Moyenne", niv: 0, items: [{ l: "Prises", q: 4 }, { l: "Lave", q: MAX_QTE }] }]);
   });
   it("garde le « déjà en place » (e) même sans quantité à ajouter", () => {
     const r = nettoyerPieces([{ nom: "Salon", items: [{ l: "Prises", s: "Prise", q: 0, e: 3 }, { l: "Four", q: 2, e: -1 }, { l: "Rien", q: 0, e: 0 }, { l: "Max", q: 1, e: 999 }] }]);
@@ -27,9 +27,9 @@ describe("nettoyerPieces", () => {
 
 describe("descriptionInstallation", () => {
   const pieces = [
-    { nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 2 }, { l: "Four", s: "Four", q: 1 }, { l: "Interrupteurs", s: "Interrupteur", q: 1 }] },
-    { nom: "Chambre 1", taille: "", items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 3 }] },
-    { nom: "WC", taille: "", items: [] },
+    { nom: "Cuisine", taille: "Moyenne", niv: 0, items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 2 }, { l: "Four", s: "Four", q: 1 }, { l: "Interrupteurs", s: "Interrupteur", q: 1 }] },
+    { nom: "Chambre 1", taille: "", niv: 0, items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 3 }] },
+    { nom: "WC", taille: "", niv: 0, items: [] },
   ];
   it("liste chaque pièce, le total, la précision et l'email", () => {
     const d = descriptionInstallation("Je rénove", pieces, "a@b.fr", "Maison de 1975");
@@ -43,8 +43,8 @@ describe("descriptionInstallation", () => {
   });
   it("sépare « déjà en place » et « à ajouter » quand le client indique de l'existant", () => {
     const d = descriptionInstallation("Je rénove", [
-      { nom: "Cuisine", taille: "Moyenne", items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 2, e: 3 }, { l: "Four", s: "Four", q: 0, e: 1 }] },
-      { nom: "WC", taille: "", items: [{ l: "Points lumineux", s: "Point lumineux", q: 1 }] },
+      { nom: "Cuisine", taille: "Moyenne", niv: 0, items: [{ l: "Prises 16 A", s: "Prise 16 A", q: 2, e: 3 }, { l: "Four", s: "Four", q: 0, e: 1 }] },
+      { nom: "WC", taille: "", niv: 0, items: [{ l: "Points lumineux", s: "Point lumineux", q: 1 }] },
     ], "", "");
     expect(d).toContain("• Cuisine (moyenne) — déjà en place : 3 × prises 16 A, 1 × four ; à ajouter : 2 × prises 16 A");
     expect(d).toContain("• WC — déjà en place : rien ; à ajouter : 1 × point lumineux");
@@ -59,10 +59,31 @@ describe("descriptionInstallation", () => {
   });
 });
 
+describe("étages", () => {
+  it("borne le niveau d'une pièce (-1..3, 0 par défaut)", () => {
+    const r = nettoyerPieces([{ nom: "A", niv: 7 }, { nom: "B", niv: -5 }, { nom: "C" }, { nom: "D", niv: 1.9 }, { nom: "E", niv: "x" }]);
+    expect(r.map(p => p.niv)).toEqual([3, -1, 0, 1, 0]);
+  });
+  it("regroupe la demande par étage seulement s'il y en a plusieurs", () => {
+    const un = descriptionInstallation("", [{ nom: "Séjour", taille: "", niv: 0, items: [] }], "", "");
+    expect(un).not.toContain("Rez-de-chaussée");
+    const deux = descriptionInstallation("", [
+      { nom: "Chambre", taille: "", niv: 1, items: [{ l: "Prises", s: "Prise", q: 3 }] },
+      { nom: "Séjour", taille: "", niv: 0, items: [{ l: "Prises", s: "Prise", q: 5 }] },
+    ], "", "");
+    expect(deux.indexOf("— Rez-de-chaussée —")).toBeLessThan(deux.indexOf("• Séjour"));
+    expect(deux.indexOf("• Séjour")).toBeLessThan(deux.indexOf("— Étage 1 —"));
+    expect(deux.indexOf("— Étage 1 —")).toBeLessThan(deux.indexOf("• Chambre"));
+  });
+  it("garde le niveau dans le plan", () => {
+    expect(nettoyerPlan([{ nom: "Chambre", type: "chambre", x: 0, z: 0, w: 3, d: 3, niv: 1 }])?.pieces[0].niv).toBe(1);
+  });
+});
+
 describe("nettoyerPlan", () => {
   it("garde les pièces valides, arrondit à 2 décimales", () => {
     const r = nettoyerPlan([{ nom: "Séjour", type: "sejour", x: 0, z: 0.004, w: 4.5, d: 4.555 }]);
-    expect(r).toEqual({ v: 1, pieces: [{ nom: "Séjour", type: "sejour", x: 0, z: 0, w: 4.5, d: 4.56 }] });
+    expect(r).toEqual({ v: 1, pieces: [{ nom: "Séjour", type: "sejour", x: 0, z: 0, w: 4.5, d: 4.56, niv: 0 }] });
   });
   it("écarte type inconnu, mesures hors bornes, valeurs non numériques et pièces sans nom", () => {
     expect(nettoyerPlan([
