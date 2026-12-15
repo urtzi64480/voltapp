@@ -25,7 +25,7 @@ import { construireSchemaTechnique } from "@/lib/schema-technique";
 import { verifierFusion, fusionnerCircuits } from "@/lib/fusion-circuits";
 import { construireVueAppareil } from "@/lib/bornier-appareillage";
 import Link from "next/link";
-import { ArrowLeft, Save, Printer, Plus, Trash2, Pencil, ZoomIn, ZoomOut, MousePointer2, Hand, X, Zap, Sparkles, Eye, EyeOff, ArrowRightCircle, AlertTriangle, Search, Route, Cable, ChevronUp, ChevronDown, ArrowDownToLine, Link2, Receipt, Box, Lightbulb, Network, Lock, Unlock, Maximize2, Minimize2, ChevronLeft, ChevronRight, PanelTopClose, PanelTopOpen, Footprints, Move, SlidersHorizontal, Plug, MoveHorizontal, Tag, ArrowLeftRight, Layers, Brush, Square, Merge, SplitSquareHorizontal, BoxSelect, Undo2, Redo2, Ruler, ShieldCheck, Camera } from "lucide-react";
+import { ArrowLeft, Save, Printer, Plus, Trash2, Pencil, ZoomIn, ZoomOut, MousePointer2, Hand, X, Zap, Sparkles, Eye, EyeOff, ArrowRightCircle, AlertTriangle, Search, Route, Cable, ChevronUp, ChevronDown, ArrowDownToLine, Link2, Receipt, Box, Lightbulb, Network, Lock, Unlock, Maximize2, Minimize2, ChevronLeft, ChevronRight, PanelTopClose, PanelTopOpen, Footprints, Move, SlidersHorizontal, Plug, MoveHorizontal, Tag, ArrowLeftRight, Layers, Brush, Square, Merge, SplitSquareHorizontal, BoxSelect, Undo2, Redo2, Ruler, ShieldCheck, Camera, PencilRuler } from "lucide-react";
 import { Point, Piece, Niveau, AppareillagePlace, AppareillageType, MurSpec, MUR_DEFAUT, Ouverture, OuvertureType, UsagePorte, USAGES_PORTE, LABEL_USAGE_PORTE, nouvelleOuverture, hauteurOuvertureDefautCm, positionSurSegment, ouverturesEffectivesMur, NIVEAU_TYPES, estAnnexe, origineCircuits, PIECE_TYPES, aireDuPolygone, centroide, trouverPiece, distance, distanceAuSegment, positionnerADistanceDuSegment, pointDansPolygone, distanceAuMurLePlusProche, CircuitManuel, FamilleCircuitManuel, nouveauNiveau, nouvellePiece, nouvelAppareillage, uidMaison, reamorcerCompteurId, dedupliquerIds, LiaisonWaypoint, cleSegmentLiaison, pointBoiteImplicite, pointsOndulesEntre, BoiteDerivation, migrerBoitesDerivation, Zone, TypeCoteZone, MeubleSimple, nouveauMeuble, nouvellePersonne, HAUTEUR_PERSONNE_M, nouvelleVoiture, VOITURE_LONGUEUR_M, VOITURE_LARGEUR_M, COULEURS_VOLET, COULEURS_APPAREILLAGE, TYPES_APPAREILLAGE_COLORABLES, estCommande, estCommandeDouble, estCommandeService, cibleCommandeService, estLumiere, estCourantFaible, lumieresCommandees, nouvellePlaque, TYPES_POSTE_PLAQUE, TYPES_USAGE_DEDIE, LIBELLE_USAGE_DEDIE, MAX_POSTES_PLAQUE, MIN_POSTES_PLAQUE, USAGE_DEDIE_DEFAUT, PosteSpec, hauteurCommunePlaqueCm, ENTRAXE_POSTE_M, battantsFenetre, nbVantauxBaie, largeurVantailBaieCm, NB_VANTAUX_BAIE_MAX, RECOUVREMENT_VANTAUX_CM, Escalier, EscalierType, EscalierTournant, EXTERIEUR_PIECE_ID, PhotoChantier, TYPES_SAILLIE_POSSIBLE, estSaillie, SegmentCircuit } from "@/lib/maison-types";
 import { poserBoiteSurTroncon } from "@/lib/boites-derivation";
 import { pieceAutoDe } from "@/lib/piece-reelle";
@@ -59,6 +59,8 @@ import { PX_PER_M, MIN_ZOOM, MAX_ZOOM, ALIGN_THRESHOLD_PX, SNAP_MUR_PX, SEUIL_MU
 import { ResultatAlignMurs, segmentsReferenceNiveau, alignerSurMurs, rectangleDepuis, arrondiGrille, pointsReferenceNiveau, trouverMurLePlusProche, remapperSegIndexApresSuppressionSommet, ResultatSnap, snapAvecAlignement } from "@/components/plan/editeur/geometrie";
 import { CurseurAbonne, Outil, ReglageAimant, repereCotes, CoteSvg, escapeXml } from "@/components/plan/editeur/outils-ui";
 import { imprimerPlan } from "@/components/plan/editeur/impression";
+import { PieceParCotesForm } from "@/components/plan/editeur/PieceParCotes";
+import { origineLibre } from "@/lib/piece-par-cotes";
 import { BoussoleOrientation, DragMode, PieceForm, CloisonForm, OuvertureZoneSymbole, ZoneForm, DraggablePanel, EtiquetteLongueur, ChampHauteurTroncon, SegmentLengthForm, NiveauForm, CommandeLinkForm, FiltreAffichage, FILTRES_AFFICHAGE, estDansFiltre, symboleBoitePlan, CircuitLumiereForm, CircuitManuelForm, u_aide, LABEL_OUVERTURE, OuvertureIcon, PlaqueForm, PaletteBoutons, PrintForm, Print3DForm } from "@/components/plan/editeur/formulaires";
 
 // La vue 3D (three.js, très lourde) n'est téléchargée qu'au premier clic sur « Vue 3D » : le plan 2D s'ouvre bien plus vite.
@@ -118,6 +120,7 @@ function PlanEditor({ clientId, projet, projets, onSelect, onChanged }: {
   const [alignSeg, setAlignSeg] = useState<ResultatAlignMurs | null>(null);
   reglageAimant.murs = alignMurs;
   const [pendingContour, setPendingContour] = useState<Point[] | null>(null);
+  const [pieceParCotesOuvert, setPieceParCotesOuvert] = useState(false);
   // Position du curseur (modes dessin / cloison / zone / mesure) : publiée vers la couche d'aperçu <CurseurAbonne> sans passer par l'état
   // de l'éditeur, pour ne pas tout redessiner à chaque mouvement de souris.
   const cursorPxRef = useRef<Point | null>(null);
@@ -4611,6 +4614,8 @@ function PlanEditor({ clientId, projet, projets, onSelect, onChanged }: {
                 aria-label="Forme libre" className={`btn-ghost !px-2 !py-1 !text-xs ${formeDessin === "libre" ? "!bg-ink-900 !text-volt-400" : ""}`}>✎</button>
             </div>
           )}
+          <Outil label="Pièce par cotes" aide="Créer une pièce en saisissant ses cotes intérieures (rectangle ou en L), ses murs et ses portes / fenêtres, sans la dessiner. Pratique sur le terrain : tu tapes ce que tu as mesuré." onClick={() => setPieceParCotesOuvert(true)} disabled={!niveauActif}
+            actif={pieceParCotesOuvert}><PencilRuler size={16} /></Outil>
           <Outil label="Cloison" aide="Monter une cloison (mur intérieur) : clic pour chaque point, Entrée pour terminer. On peut ensuite la nommer, la déplacer, y percer une porte ou la supprimer." onClick={entrerModeCloison} disabled={!niveauActif}
             actif={mode === "zone" && zoneCloisonSeule}><SplitSquareHorizontal size={16} /></Outil>
           <Outil label="Zone" aide="Dessiner une zone nommée (dressing ouvert, coin bureau…) avec sa surface, ou une cloison libre qui s'arrête dans la pièce." onClick={entrerModeZone} disabled={!niveauActif}
@@ -7942,6 +7947,22 @@ function PlanEditor({ clientId, projet, projets, onSelect, onChanged }: {
             onValidate={validerCloison} onCancel={() => setCloisonEnAttente(null)} />
         );
       })()}
+
+      {pieceParCotesOuvert && niveauActif && (
+        <PieceParCotesForm
+          origine={origineLibre(niveauActif.pieces)}
+          onCancel={() => setPieceParCotesOuvert(false)}
+          onValidate={piece => {
+            updateNiveauActif(n => ({ ...n, pieces: [...n.pieces, piece] }));
+            setPieceParCotesOuvert(false);
+            setMode("select"); setDrawingPoints([]);
+            setSelectedAppareillageId(null); setSelectedTableau(false); setSelectedOuvertureId(null); setSelectedBoite(null); setSelectedMeubleId(null);
+            setSelectedPieceId(piece.id);
+            invalidateResultat();
+            zoomSurPiece(piece);
+          }}
+        />
+      )}
 
       {pendingContour && (
         <PieceForm
