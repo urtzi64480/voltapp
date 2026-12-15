@@ -51,8 +51,9 @@ function ClientPickerModal({ clients, planClientIds, onPick, onClose }: {
             filtered.map(c => {
               const hasPlan = planClientIds.has(c.id);
               return (
-                <button key={c.id} onClick={() => onPick(c.id)}
-                  className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl hover:bg-volt-50 transition-colors text-left">
+                <div key={c.id} className="flex items-center gap-1 rounded-xl hover:bg-volt-50 transition-colors">
+                <button onClick={() => onPick(c.id)}
+                  className="flex-1 min-w-0 flex items-center gap-3 px-3 py-2.5 rounded-xl text-left">
                   <div className="w-9 h-9 rounded-full bg-ink-900 flex items-center justify-center text-volt-400 font-semibold text-sm shrink-0">
                     {(c.prenom ? c.prenom[0] : "") + (c.nom?.[0] ?? "")}
                   </div>
@@ -64,6 +65,12 @@ function ClientPickerModal({ clients, planClientIds, onPick, onClose }: {
                     ? <span className="text-[10px] font-semibold text-volt-600 bg-volt-100 px-2 py-0.5 rounded-full shrink-0">📐 Plans · Nouveau</span>
                     : <ChevronRight size={14} className="text-ink-300 shrink-0" />}
                 </button>
+                {!hasPlan && (
+                  <Link href={`/plan/${c.id}/releve`} className="btn-ghost !py-1.5 !px-2.5 !text-xs shrink-0 mr-1.5" title="Commencer par un relevé sur place (téléphone)">
+                    <PencilRuler size={12} /> Relevé
+                  </Link>
+                )}
+                </div>
               );
             })
           )}
