@@ -120,6 +120,81 @@ function num(v: number, nom: string, min: number, max: number): string | null {
   return null;
 }
 
+/** Ouverture saisie ; `existante` = l'ouverture déjà posée qu'on met à jour (ses autres réglages : sens, battants… sont conservés). */
+export interface OuvertureAvecOrigine extends OuvertureSaisie { existante?: Ouverture }
+
+function positionDepuis(piece: Piece, g: ReturnType<typeof geometrieMurs>, mur: number, distanceCm: number, largeurCm: number): number {
+  const a = g.utile[mur], b = g.utileFin[mur];
+  const L = Math.hypot(b.x - a.x, b.y - a.y);
+  const ux = (b.x - a.x) / L, uy = (b.y - a.y) / L;
+  const d = (distanceCm + largeurCm / 2) / 100;   // centre de l'ouverture, le long de la face intérieure finie
+  const centre = { x: a.x + ux * d, y: a.y + uy * d };
+  return positionSurSegment(centre, piece.contour[mur], piece.contour[(mur + 1) % piece.contour.length]);
+}
+
+/** Position (0..1 le long du tracé) d'une ouverture dont le bord proche est à `distanceCm` du début du mur, mesurée sur la face intérieure finie. */
+export function positionOuverture(piece: Piece, mur: number, distanceCm: number, largeurCm: number): number {
+  return positionDepuis(piece, geometrieMurs(piece), mur, distanceCm, largeurCm);
+}
+
+/** Distance (cm, au dixième) du début de la face intérieure finie du mur au bord de l'ouverture le plus proche de ce début. */
+export function distanceOuverture(piece: Piece, o: Ouverture): number {
+  const g = geometrieMurs(piece);
+  const a = g.utile[o.segIndex], b = g.utileFin[o.segIndex];
+  const c0 = piece.contour[o.segIndex], c1 = piece.contour[(o.segIndex + 1) % piece.contour.length];
+  if (!a || !b || !c0 || !c1) return 0;
+  const L = Math.hypot(b.x - a.x, b.y - a.y) || 1;
+  const centre = { x: c0.x + (c1.x - c0.x) * o.position, y: c0.y + (c1.y - c0.y) * o.position };
+  const proj = ((centre.x - a.x) * (b.x - a.x) + (centre.y - a.y) * (b.y - a.y)) / L;   // m, le long du mur
+  return Math.round((proj * 100 - o.largeur / 2) * 10) / 10;
+}
+
+/** Longueur (cm) de la face intérieure finie du mur `mur`. */
+export function longueurMurUtileCm(piece: Piece, mur: number): number {
+  const g = geometrieMurs(piece);
+  const a = g.utile[mur], b = g.utileFin[mur];
+  return a && b ? Math.hypot(b.x - a.x, b.y - a.y) * 100 : 0;
+}
+
+/** Valide et construit TOUTES les ouvertures d'une pièce (même contrôle que la création : dans le mur, sans chevauchement). */
+export function construireOuvertures(piece: Piece, saisies: OuvertureAvecOrigine[]): { ok: true; ouvertures: Ouverture[] } | { ok: false; erreur: string } {
+  const g = geometrieMurs(piece);
+  const n = piece.contour.length;
+  const ouvertures: Ouverture[] = [];
+  const occupe = new Map<number, { debut: number; fin: number }[]>();
+  for (let k = 0; k < saisies.length; k++) {
+    const s = saisies[k];
+    const nom = `Ouverture ${k + 1}`;
+    if (!Number.isInteger(s.mur) || s.mur < 0 || s.mur >= n) return { ok: false, erreur: `${nom} : mur inexistant.` };
+    const e = num(s.largeurCm, `${nom}, largeur`, 10, 1000) ?? num(s.hauteurCm, `${nom}, hauteur`, 10, 500)
+      ?? num(s.distanceCm, `${nom}, distance depuis l'angle`, 0, MAX_COTE_CM)
+      ?? (AVEC_ALLEGE.includes(s.type) ? num(s.allegeCm, `${nom}, allège`, 0, 400) : null);
+    if (e) return { ok: false, erreur: e };
+
+    const L = longueurMurUtileCm(piece, s.mur);
+    if (s.distanceCm + s.largeurCm > L + 0.5) {
+      return { ok: false, erreur: `${nom} : mur ${s.mur + 1} trop court (${Math.round(L)} cm) pour ${Math.round(s.distanceCm)} cm + ${Math.round(s.largeurCm)} cm d'ouverture.` };
+    }
+    const deja = occupe.get(s.mur) ?? [];
+    const debut = s.distanceCm, fin = s.distanceCm + s.largeurCm;
+    if (deja.some(d => debut < d.fin - 0.5 && fin > d.debut + 0.5)) return { ok: false, erreur: `${nom} : chevauche une autre ouverture du mur ${s.mur + 1}.` };
+    deja.push({ debut, fin });
+    occupe.set(s.mur, deja);
+
+    const t = positionDepuis(piece, g, s.mur, s.distanceCm, s.largeurCm);
+    const base = s.existante ?? nouvelleOuverture(s.type, s.mur, t, s.usage ?? "interieure");
+    ouvertures.push({
+      ...base,
+      segIndex: s.mur,
+      position: t,
+      largeur: Math.round(s.largeurCm * 10) / 10,
+      hauteur: Math.round(s.hauteurCm * 10) / 10,
+      allege: AVEC_ALLEGE.includes(s.type) ? Math.round(s.allegeCm * 10) / 10 : 0,
+    });
+  }
+  return { ok: true, ouvertures };
+}
+
 /** Construit la pièce (ou explique pourquoi les cotes ne tiennent pas). Aucune pièce n'est créée en cas d'erreur. */
 export function construirePieceParCotes(p: ParamsPieceParCotes): ResultatPieceParCotes {
   const poly = polygoneInterieurM(p.cotes);
@@ -147,43 +222,9 @@ export function construirePieceParCotes(p: ParamsPieceParCotes): ResultatPiecePa
     return { ok: false, erreur: "Ces cotes ne tiennent pas avec ces épaisseurs de mur. Vérifie les valeurs saisies." };
   }
 
-  const g = geometrieMurs(piece);
-  const ouvertures: Ouverture[] = [];
-  const occupe = new Map<number, { debut: number; fin: number }[]>();
-  for (let k = 0; k < p.ouvertures.length; k++) {
-    const s = p.ouvertures[k];
-    const nom = `Ouverture ${k + 1}`;
-    if (!Number.isInteger(s.mur) || s.mur < 0 || s.mur >= contour.length) return { ok: false, erreur: `${nom} : mur inexistant.` };
-    const e = num(s.largeurCm, `${nom}, largeur`, 10, 1000) ?? num(s.hauteurCm, `${nom}, hauteur`, 10, 500)
-      ?? num(s.distanceCm, `${nom}, distance depuis l'angle`, 0, MAX_COTE_CM)
-      ?? (AVEC_ALLEGE.includes(s.type) ? num(s.allegeCm, `${nom}, allège`, 0, 400) : null);
-    if (e) return { ok: false, erreur: e };
-
-    const a = g.utile[s.mur], b = g.utileFin[s.mur];
-    const L = Math.hypot(b.x - a.x, b.y - a.y) * 100;
-    if (s.distanceCm + s.largeurCm > L + 0.5) {
-      return { ok: false, erreur: `${nom} : mur ${s.mur + 1} trop court (${Math.round(L)} cm) pour ${Math.round(s.distanceCm)} cm + ${Math.round(s.largeurCm)} cm d'ouverture.` };
-    }
-    const deja = occupe.get(s.mur) ?? [];
-    const debut = s.distanceCm, fin = s.distanceCm + s.largeurCm;
-    if (deja.some(d => debut < d.fin - 0.5 && fin > d.debut + 0.5)) return { ok: false, erreur: `${nom} : chevauche une autre ouverture du mur ${s.mur + 1}.` };
-    deja.push({ debut, fin });
-    occupe.set(s.mur, deja);
-
-    // Centre de l'ouverture, posé le long de la face intérieure finie, puis ramené en fraction (0..1) du segment du tracé.
-    const ux = (b.x - a.x) / (L / 100), uy = (b.y - a.y) / (L / 100);
-    const dCentre = (s.distanceCm + s.largeurCm / 2) / 100;
-    const centre = { x: a.x + ux * dCentre, y: a.y + uy * dCentre };
-    const t = positionSurSegment(centre, contour[s.mur], contour[(s.mur + 1) % contour.length]);
-    const base = nouvelleOuverture(s.type, s.mur, t, s.usage ?? "interieure");
-    ouvertures.push({
-      ...base,
-      largeur: Math.round(s.largeurCm * 10) / 10,
-      hauteur: Math.round(s.hauteurCm * 10) / 10,
-      allege: AVEC_ALLEGE.includes(s.type) ? Math.round(s.allegeCm * 10) / 10 : 0,
-    });
-  }
-  if (ouvertures.length > 0) piece.ouvertures = ouvertures;
+  const res = construireOuvertures(piece, p.ouvertures);
+  if (!res.ok) return res;
+  if (res.ouvertures.length > 0) piece.ouvertures = res.ouvertures;
 
   return { ok: true, piece, surfaceUtileM2: surface, longueursUtilesCm: reelles };
 }
