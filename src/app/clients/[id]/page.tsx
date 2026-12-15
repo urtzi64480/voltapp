@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Phone, Mail, MapPin, Home, Key, FileText, Camera, X, Plus, Pencil, Save, Trash2, ChevronLeft, ChevronRight, Receipt, CalendarDays, Building2, UserPlus } from "lucide-react";
 import TableauClientWidget from "@/components/tableau/TableauClientWidget";
+import DocumentsClient from "@/components/clients/DocumentsClient";
 import { fondModal } from "@/lib/fond-modal";
 import { ZoomImage } from "@/components/ZoomPhoto";
 import { construireVcard, nomFichierVcard } from "@/lib/vcard";
@@ -529,6 +530,7 @@ export default function ClientDetailPage({ params }: { params: { id: string } })
                 </div>
               )}
             </div>
+            <DocumentsClient clientId={id} />
           </div>
         )}
 
