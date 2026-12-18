@@ -13,7 +13,8 @@ import { calculerRemiseFacture, libelleRemiseFacture, montantRemiseFacture, moti
 import { calculerBaisseService, factureAvecKit, ligneServiceModifiable, type LigneFacturePourBaisse } from "@/lib/facture-quantites";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, Download, CheckCircle, Clock, Trash2, Plus, Save, X, AlertTriangle, Mail, FileCode, ShieldCheck } from "lucide-react";
+import { ArrowLeft, Download, CheckCircle, Clock, Trash2, Plus, Save, X, AlertTriangle, Mail, FileCode, ShieldCheck, MessageSquare } from "lucide-react";
+import { CanalEnvoi, estIos, estMobile, lienMailto, lienSms, messageMail, messageSms, telephoneSms } from "@/lib/envoi-facture";
 
 interface Apporteur {
   id: string;
@@ -57,6 +58,8 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
   const [confirmDeleteAcompte, setConfirmDeleteAcompte] = useState<string | null>(null);
   const [devisAssocie, setDevisAssocie] = useState<{ id: string; numero: string; statut: string } | null>(null);
   const [sendingRelance, setSendingRelance] = useState(false);
+  const [choixEnvoi, setChoixEnvoi] = useState(false);
+  const [envoiEnCours, setEnvoiEnCours] = useState(false);
   const [profil, setProfil] = useState<Profil | null>(null);
   const [remiseType, setRemiseType] = useState<TypeRemiseFacture>("pct");
   const [remiseValeur, setRemiseValeur] = useState("");
@@ -227,8 +230,9 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
     setFacture(f => f ? { ...f, statut: "payee", paye_le: payeLe } : f);
   }
 
-  async function marquerEnvoyeeEtEnvoyer() {
-    if (!facture) return;
+  async function marquerEnvoyeeEtEnvoyer(canal: CanalEnvoi) {
+    if (!facture || envoiEnCours) return;
+    setEnvoiEnCours(true);
     try {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) return;
@@ -250,19 +254,20 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
       if (echecSupabase(errStatut, "Passage de la facture au statut envoyée")) return;
       setFacture(f => f ? { ...f, statut: "envoyee" } : f);
       const client = facture.client as any;
-      const email = client?.email ?? "";
-      const prenom = client?.prenom ?? "";
-      const objet = encodeURIComponent(`Votre facture ${facture.numero}`);
-      const corps = encodeURIComponent(
-        `Bonjour ${prenom},\n\nVeuillez trouver ci-dessous le lien vers votre facture ${facture.numero} d'un montant de ${facture.total_ttc.toFixed(2).replace(".", ",")} €.\n\n👉 Télécharger la facture : ${pdfUrl}\n\nCordialement`
-      );
-      window.open(`mailto:${email}?subject=${objet}&body=${corps}`);
+      const msg = { prenom: client?.prenom, numero: facture.numero, totalTtc: facture.total_ttc, url: pdfUrl };
+      if (canal === "sms") {
+        window.location.href = lienSms(telephoneSms(client?.telephone), messageSms(msg), estIos(navigator.userAgent));
+      } else {
+        const { objet, corps } = messageMail(msg);
+        window.open(lienMailto(client?.email ?? "", objet, corps));
+      }
     } catch (err) {
       console.error("Erreur envoi facture:", err);
       const { error: errStatut } = await supabase.from("factures").update({ statut: "envoyee" }).eq("id", id);
       if (echecSupabase(errStatut, "Passage de la facture au statut envoyée")) return;
       setFacture(f => f ? { ...f, statut: "envoyee" } : f);
-    }
+      alert("Le lien de la facture n'a pas pu être préparé : le message n'a pas été ouvert. La facture est marquée « envoyée » : envoie-la toi-même (bouton PDF).");
+    } finally { setEnvoiEnCours(false); }
   }
 
   async function envoyerRelance() {
@@ -825,11 +830,45 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
           </div>
         )}
 
+        {choixEnvoi && facture && (() => {
+          const cl = facture.client as any;
+          const tel = telephoneSms(cl?.telephone);
+          const mobile = typeof navigator !== "undefined" && estMobile(navigator.userAgent, navigator.maxTouchPoints);
+          const mail = (
+            <button key="mail" type="button" disabled={envoiEnCours} onClick={() => { setChoixEnvoi(false); void marquerEnvoyeeEtEnvoyer("mail"); }}
+              className={cn("w-full flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors disabled:opacity-50", !mobile ? "border-volt-400 bg-volt-50" : "border-ink-200 hover:border-volt-400")}>
+              <Mail size={20} className="shrink-0 text-ink-500" />
+              <span className="min-w-0"><span className="block font-semibold text-sm text-ink-900">Par e-mail</span>
+                <span className="block text-xs text-ink-400 truncate">{cl?.email || "Pas d'e-mail enregistré : tu le saisiras dans ta messagerie"}</span></span>
+            </button>
+          );
+          const sms = (
+            <button key="sms" type="button" disabled={envoiEnCours || !tel} onClick={() => { setChoixEnvoi(false); void marquerEnvoyeeEtEnvoyer("sms"); }}
+              className={cn("w-full flex items-center gap-3 p-3.5 rounded-xl border text-left transition-colors disabled:opacity-50", mobile ? "border-volt-400 bg-volt-50" : "border-ink-200 hover:border-volt-400")}>
+              <MessageSquare size={20} className="shrink-0 text-ink-500" />
+              <span className="min-w-0"><span className="block font-semibold text-sm text-ink-900">Par SMS</span>
+                <span className="block text-xs text-ink-400 truncate">{tel ? `${cl?.telephone}${mobile ? "" : " · à faire depuis ton téléphone"}` : "Pas de numéro enregistré pour ce client"}</span></span>
+            </button>
+          );
+          return (
+            <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-ink-900/60 backdrop-blur-sm" onClick={() => setChoixEnvoi(false)}>
+              <div className="bg-white w-full max-w-md rounded-t-3xl sm:rounded-3xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-2.5" onClick={e => e.stopPropagation()}>
+                <div className="flex items-center justify-between">
+                  <p className="font-semibold text-ink-900">Envoyer la facture {facture.numero}</p>
+                  <button type="button" onClick={() => setChoixEnvoi(false)} className="btn-ghost !px-2 !py-1 text-ink-400" aria-label="Fermer"><X size={16} /></button>
+                </div>
+                <p className="text-xs text-ink-400">Le message contient le lien de téléchargement du PDF. La facture passe à « Envoyée ».</p>
+                {mobile ? [sms, mail] : [mail, sms]}
+              </div>
+            </div>
+          );
+        })()}
+
         <div className="flex flex-wrap gap-3">
           <button onClick={dl} className="btn-ghost flex-1 justify-center"><Download size={15} /> PDF Factur-X</button>
           <button onClick={dlXml} className="btn-ghost justify-center" title="XML CII seul (si la plateforme le demande)"><FileCode size={15} /> XML</button>
           {facture.statut === "a_envoyer" && (
-            <button onClick={marquerEnvoyeeEtEnvoyer} className="btn-volt flex-1 justify-center">
+            <button onClick={() => setChoixEnvoi(true)} disabled={envoiEnCours} className="btn-volt flex-1 justify-center disabled:opacity-50">
               <CheckCircle size={15} /> Envoyer la facture
             </button>
           )}
