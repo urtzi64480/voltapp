@@ -37,6 +37,7 @@ export async function middleware(request: NextRequest) {
   //    /login au lieu de sa page. /robots.txt et /sitemap.xml : générés par Next.js
   //    (src/app/robots.ts, src/app/sitemap.ts) et lus par les crawlers sans session —
   //    sans cette exception ils étaient redirigés vers /login, invisibles pour Google.
+  //    /facture/<uid>/<fichier> : lien d'une facture envoyée par SMS (aperçu avec le logo + téléchargement du PDF).
   //    /auth/confirm : page d'activation / réinitialisation du mot de passe (lien email, sans session).
   //    /tableau/[id]/public : tableau électrique partagé au client (QR code / lien).
   const isTableauPublic = /^\/tableau\/[^/]+\/public\/?$/.test(pathname);
@@ -49,6 +50,7 @@ export async function middleware(request: NextRequest) {
     estSousChemin("/auth/confirm") ||
     estSousChemin("/demande") ||
     estSousChemin("/devis/signer") ||
+    estSousChemin("/facture") ||
     estSousChemin("/liste") ||
     estSousChemin("/a-propos") ||
     estSousChemin("/api/public") ||

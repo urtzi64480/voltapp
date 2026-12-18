@@ -14,6 +14,7 @@ import { calculerBaisseService, factureAvecKit, ligneServiceModifiable, type Lig
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ArrowLeft, Download, CheckCircle, Clock, Trash2, Plus, Save, X, AlertTriangle, Mail, FileCode, ShieldCheck, MessageSquare } from "lucide-react";
+import { lienPartageFacture } from "@/lib/facture-partage";
 import { CanalEnvoi, estIos, estMobile, lienMailto, lienSms, messageMail, messageSms, telephoneSms } from "@/lib/envoi-facture";
 
 interface Apporteur {
@@ -256,7 +257,9 @@ export default function FactureDetailPage({ params }: { params: { id: string } }
       const client = facture.client as any;
       const msg = { prenom: client?.prenom, numero: facture.numero, totalTtc: facture.total_ttc, url: pdfUrl };
       if (canal === "sms") {
-        window.location.href = lienSms(telephoneSms(client?.telephone), messageSms(msg), estIos(navigator.userAgent));
+        // SMS : lien vers la page Elektron (logo en aperçu + bouton PDF), comme le lien de signature d'un devis ; à défaut, le PDF direct.
+        const lienPage = lienPartageFacture(window.location.origin, fileName) ?? pdfUrl;
+        window.location.href = lienSms(telephoneSms(client?.telephone), messageSms({ ...msg, url: lienPage }), estIos(navigator.userAgent));
       } else {
         const { objet, corps } = messageMail(msg);
         window.open(lienMailto(client?.email ?? "", objet, corps));

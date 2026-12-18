@@ -11,7 +11,7 @@ export interface ApercuSignature {
   logoUrl?: string;
 }
 
-function nomAffiche(p: any): string {
+export function nomAffiche(p: any): string {
   if (!p) return "";
   return (p.nom_entreprise || [p.prenom, p.nom].filter(Boolean).join(" ") || "").trim();
 }
@@ -57,7 +57,7 @@ export async function chargerApercuSignature(client: any, token: string): Promis
   return { numero: String(devis.numero ?? ""), entreprise, logoUrl };
 }
 
-async function logoDepuisBucket(client: any, userId?: string | null): Promise<string | undefined> {
+export async function logoDepuisBucket(client: any, userId?: string | null): Promise<string | undefined> {
   if (!userId) return undefined;
   try {
     const { data: files } = await client.storage.from("logos").list(userId, { limit: 20 });
