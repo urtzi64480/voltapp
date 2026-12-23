@@ -10,7 +10,7 @@ import { cn, fmt } from "@/lib/utils";
 import { formaterMinutes } from "@/lib/suivi-persistance";
 import { lireMontant, totalParDevis } from "@/lib/depenses-materiel";
 import {
-  analyserDevis, construirePrixAchatMap, grouperParType, libelleMois, minutesReelles, partCouverte, proratiser, tauxDepuisProfil,
+  analyserDevis, construirePrixAchatMap, grouperParType, libelleMois, minutesReelles, partsParMois, proratiser, tauxDepuisProfil,
   type FactureRentab, type InfoPrestation, type SourceRentab, type LigneRentab, type ResultatDevis,
 } from "@/lib/rentabilite";
 
@@ -23,7 +23,7 @@ export default function RentabilitePage() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [tempsIndisponible, setTempsIndisponible] = useState(false);
-  const [brut, setBrut] = useState<{ r: ResultatDevis; statut: string; ttc: number; factures: FactureRentab[]; annee: string; mois: string }[]>([]);
+  const [brut, setBrut] = useState<{ r: ResultatDevis; statut: string; ttc: number; factures: FactureRentab[]; mois: string }[]>([]);
   const [source, setSource] = useState<SourceRentab>("devis");
   const [facturesIndisponibles, setFacturesIndisponibles] = useState(false);
   const [annee, setAnnee] = useState<string>("toutes");
@@ -40,7 +40,7 @@ export default function RentabilitePage() {
           supabase.from("kit_composants").select("kit_id,composant_id,quantite"),
           supabase.from("projets").select("suivi_realisation"),
           supabase.from("devis").select("id,suivi_realisation"),
-          supabase.from("factures").select("devis_id,statut,total_ttc"),
+          supabase.from("factures").select("devis_id,statut,total_ttc,date_emission,paye_le"),
           user ? supabase.from("profil").select("*").eq("id", user.id).maybeSingle() : Promise.resolve({ data: null, error: null }),
           // Achats réellement payés (TTC, plusieurs par devis, migration 018) : leur somme remplace l'estimation. Sans la migration : estimations seules.
           supabase.from("devis_achats").select("devis_id,montant"),
@@ -70,7 +70,6 @@ export default function RentabilitePage() {
         const res = ((devisR.data ?? []) as unknown as DevisBrut[]).map(d => ({
           r: analyserDevis(d, d.devis_lignes ?? [], prixAchat, infos, taux, minutesReelles(d.id, projets, suiviParDevis.get(d.id)), achatReelParDevis.get(d.id) ?? null),
           statut: d.statut, ttc: Number(d.total_ttc) || 0, factures: facturesParDevis.get(d.id) ?? [],
-          annee: (d.created_at ?? "").slice(0, 4) || "—",
           mois: (d.created_at ?? "").slice(0, 7) || "—",
         }));
         if (annule) return;
@@ -87,10 +86,13 @@ export default function RentabilitePage() {
   }, []);
 
   // Source : devis signés, ou devis ayant au moins une facture émise / payée (montants ramenés à la part réellement facturée).
-  const resultats = useMemo(() => brut.flatMap(b => {
-    const part = partCouverte(source, b.statut, b.ttc, b.factures);
-    return part == null ? [] : [{ ...proratiser(b.r, part), annee: b.annee, mois: b.mois }];
-  }), [brut, source]);
+  // Mois : celui du devis (devis signés), la date d'émission (factures émises) ou la date de PAIEMENT (factures payées).
+  // Un devis payé en plusieurs fois sur plusieurs mois donne une ligne par mois, au prorata ; ses heures et lignes sans prix d'achat ne sont portées que par la première.
+  const resultats = useMemo(() => brut.flatMap(b =>
+    partsParMois(source, b.statut, b.ttc, b.factures, b.mois).map(({ mois, part }, i) => {
+      const r = proratiser(b.r, part);
+      return { ...(i === 0 ? r : { ...r, heuresEstimees: 0, heuresReelles: null, lignesSansCout: 0 }), mois, annee: mois.slice(0, 4) || "—" };
+    })), [brut, source]);
   const annees = useMemo(() => Array.from(new Set(resultats.map(r => r.annee))).sort().reverse(), [resultats]);
   const parAnnee = useMemo(() => annee === "toutes" ? resultats : resultats.filter(r => r.annee === annee), [resultats, annee]);
   // Mois proposés : ceux qui ont des résultats, dans l'année choisie (ou sur toutes les années).
@@ -101,10 +103,11 @@ export default function RentabilitePage() {
   const groupes = useMemo(() => grouperParType(filtres), [filtres]);
   const ca = filtres.reduce((a, r) => a + r.ca, 0), net = filtres.reduce((a, r) => a + r.net, 0);
   const margeGlobale = ca > 0 ? Math.round((net / ca) * 1000) / 10 : null;
+  const nbDevis = new Set(filtres.map(r => r.id)).size;
   const sansCout = filtres.reduce((a, r) => a + r.lignesSansCout, 0);
   const nbChrono = filtres.filter(r => r.heuresReelles != null).length;
   // Devis dont l'achat de matériel est celui réellement dépensé (saisi, TTC) plutôt que l'estimation du catalogue.
-  const nbAchatReel = filtres.filter(r => r.coutAchatReel != null).length;
+  const nbAchatReel = new Set(filtres.filter(r => r.coutAchatReel != null).map(r => r.id)).size;
   const ecartAchat = filtres.reduce((a, r) => a + (r.coutAchatReel != null ? r.coutAchatReel - (r.coutAchatEstime ?? 0) : 0), 0);
 
   return (
@@ -139,7 +142,7 @@ export default function RentabilitePage() {
         {source !== "devis" && (
           <p className="text-xs text-ink-500 mb-3">
             {facturesIndisponibles ? "Factures illisibles sur cette base : aucun résultat. " : ""}
-            Les achats et le net sont ramenés à la part du devis couverte par les factures {source === "payees" ? "payées" : "émises (hors « à envoyer »)"}. Les factures sans devis lié ne sont pas comptées.
+            Les achats et le net sont ramenés à la part du devis couverte par les factures {source === "payees" ? "payées" : "émises (hors « à envoyer »)"}, classées par {source === "payees" ? "date de paiement" : "date d'émission"} (une facture payée sans date de paiement retombe sur sa date d'émission). Les factures sans devis lié ne sont pas comptées.
           </p>
         )}
         {erreur && <div className="card card-inner text-red-700 text-sm mb-4" role="alert">Erreur : {erreur}</div>}
@@ -149,7 +152,7 @@ export default function RentabilitePage() {
           <>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
               {[
-                { label: source === "devis" ? "Devis signés" : source === "emises" ? "Devis facturés" : "Devis encaissés", value: String(filtres.length), sub: "analysés" },
+                { label: source === "devis" ? "Devis signés" : source === "emises" ? "Devis facturés" : "Devis encaissés", value: String(nbDevis), sub: "analysés" },
                 { label: "Chiffre d'affaires", value: fmt(ca), sub: source === "devis" ? "total TTC des devis" : "TTC facturé (au prorata du devis)" },
                 { label: "Net après charges", value: fmt(net), sub: "cotisations, impôt et achats déduits" },
                 { label: "Marge nette", value: margeGlobale == null ? "—" : `${margeGlobale} %`, sub: "du chiffre d'affaires", classe: couleurMarge(margeGlobale) },
@@ -164,7 +167,7 @@ export default function RentabilitePage() {
 
             {nbAchatReel > 0 && (
               <p className="text-xs text-ink-500 mb-3">
-                Achats de matériel : {nbAchatReel} devis sur {filtres.length} avec le montant réellement dépensé (TTC), les autres avec l&apos;estimation du catalogue.
+                Achats de matériel : {nbAchatReel} devis sur {nbDevis} avec le montant réellement dépensé (TTC), les autres avec l&apos;estimation du catalogue.
                 {" "}Écart réel − estimé sur ces devis : <strong className={ecartAchat > 0 ? "text-red-600" : "text-emerald-600"}>{ecartAchat > 0 ? "+" : ""}{fmt(ecartAchat)}</strong>.
               </p>
             )}
@@ -214,10 +217,10 @@ export default function RentabilitePage() {
                 {nbChrono === 0 && !tempsIndisponible && <p className="text-xs text-ink-400 mb-2">Aucun temps saisi : ouvre un devis, bouton « Suivi de chantier », et note le temps passé par poste pour le comparer aux heures chiffrées.</p>}
                 <div className="card divide-y divide-ink-100">
                   {filtres.map(r => (
-                    <Link key={r.id} href={`/devis/${r.id}/rentabilite`} className="flex items-center justify-between gap-3 p-3 hover:bg-ink-50">
+                    <Link key={`${r.id}-${r.mois}`} href={`/devis/${r.id}/rentabilite`} className="flex items-center justify-between gap-3 p-3 hover:bg-ink-50">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-ink-900 truncate">{r.numero}{r.objet ? ` · ${r.objet}` : ""}</p>
-                        <p className="text-xs text-ink-400">{r.type} · {fmt(r.ca)}
+                        <p className="text-xs text-ink-400">{r.type} · {fmt(r.ca)}{source !== "devis" && ` · ${source === "payees" ? "payé" : "émis"} en ${libelleMois(r.mois).toLowerCase()}`}
                           {r.heuresEstimees > 0 && ` · ${heures(r.heuresEstimees)} estimées`}
                           {r.heuresReelles != null && ` · ${heures(r.heuresReelles)} réelles`}
                         </p>

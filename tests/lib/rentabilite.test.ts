@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  analyserDevis, construirePrixAchatMap, facteurRemiseMateriau, grouperParType, heuresEstimees, libelleMois, minutesReelles, prixAchatMax, TAUX_PAR_DEFAUT, tauxDepuisProfil, TYPE_AUTRE, typeChantier,
+  analyserDevis, construirePrixAchatMap, facteurRemiseMateriau, grouperParType, heuresEstimees, libelleMois, minutesReelles, moisDeDate, partsParMois, prixAchatMax, TAUX_PAR_DEFAUT, tauxDepuisProfil, TYPE_AUTRE, typeChantier,
   type InfoPrestation, type LigneRentab,
 } from "@/lib/rentabilite";
 
@@ -210,5 +210,50 @@ describe("libelleMois", () => {
     expect(libelleMois("—")).toBe("—");
     expect(libelleMois("2026-13")).toBe("2026-13");
     expect(libelleMois("2026-00")).toBe("2026-00");
+  });
+});
+
+describe("partsParMois", () => {
+  const f = (statut: string, total: number, date_emission: string, paye_le?: string) => ({ devis_id: "d", statut, total_ttc: total, date_emission, paye_le });
+  it("devis signés : mois du devis, part entière ; devis non signé : rien", () => {
+    expect(partsParMois("devis", "signe", 1000, [], "2026-03")).toEqual([{ mois: "2026-03", part: 1 }]);
+    expect(partsParMois("devis", "brouillon", 1000, [], "2026-03")).toEqual([]);
+  });
+  it("factures payées : classées par date de paiement, pas par date d'émission ni du devis", () => {
+    const r = partsParMois("payees", "signe", 1000, [f("payee", 1000, "2026-01-10", "2026-03-05T09:00:00Z")], "2025-12");
+    expect(r).toEqual([{ mois: "2026-03", part: 1 }]);
+  });
+  it("facture payée sans date de paiement : retombe sur la date d'émission ; sans aucune date : mois du devis", () => {
+    expect(partsParMois("payees", "signe", 1000, [f("payee", 1000, "2026-01-10")], "2025-12")[0].mois).toBe("2026-01");
+    expect(partsParMois("payees", "signe", 1000, [{ statut: "payee", total_ttc: 1000 }], "2025-12")[0].mois).toBe("2025-12");
+  });
+  it("facture envoyée mais non payée : absente des payées, comptée dans les émises à sa date d'émission", () => {
+    const fs = [f("envoyee", 1000, "2026-02-01")];
+    expect(partsParMois("payees", "signe", 1000, fs, "2026-01")).toEqual([]);
+    expect(partsParMois("emises", "signe", 1000, fs, "2026-01")).toEqual([{ mois: "2026-02", part: 1 }]);
+  });
+  it("acompte et solde payés sur deux mois : parts au prorata, somme = part totale", () => {
+    const r = partsParMois("payees", "signe", 1000, [f("payee", 300, "2026-01-05", "2026-01-20"), f("payee", 700, "2026-02-01", "2026-03-02")], "2026-01");
+    expect(r.map(x => x.mois)).toEqual(["2026-01", "2026-03"]);
+    expect(r[0].part).toBeCloseTo(0.3); expect(r[1].part).toBeCloseTo(0.7);
+  });
+  it("deux paiements dans le même mois : une seule ligne", () => {
+    const r = partsParMois("payees", "signe", 1000, [f("payee", 500, "2026-01-05", "2026-02-02"), f("payee", 500, "2026-01-06", "2026-02-20")], "2026-01");
+    expect(r).toEqual([{ mois: "2026-02", part: 1 }]);
+  });
+  it("factures supérieures au devis : la somme des parts reste plafonnée à 1", () => {
+    const r = partsParMois("payees", "signe", 1000, [f("payee", 800, "2026-01-05", "2026-01-20"), f("payee", 800, "2026-02-01", "2026-02-10")], "2026-01");
+    expect(r.reduce((a, x) => a + x.part, 0)).toBeCloseTo(1);
+  });
+});
+
+describe("moisDeDate", () => {
+  it("extrait AAAA-MM d'une date ou d'un horodatage", () => {
+    expect(moisDeDate("2026-12-31")).toBe("2026-12");
+    expect(moisDeDate("2026-03-05T09:00:00+00:00")).toBe("2026-03");
+  });
+  it("renvoie null si absent ou illisible", () => {
+    expect(moisDeDate(null)).toBeNull(); expect(moisDeDate(undefined)).toBeNull();
+    expect(moisDeDate("n'importe quoi")).toBeNull(); expect(moisDeDate("2026-13-01")).toBeNull();
   });
 });
