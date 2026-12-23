@@ -10,7 +10,7 @@ import { cn, fmt } from "@/lib/utils";
 import { formaterMinutes } from "@/lib/suivi-persistance";
 import { lireMontant, totalParDevis } from "@/lib/depenses-materiel";
 import {
-  analyserDevis, construirePrixAchatMap, grouperParType, minutesReelles, partCouverte, proratiser, tauxDepuisProfil,
+  analyserDevis, construirePrixAchatMap, grouperParType, libelleMois, minutesReelles, partCouverte, proratiser, tauxDepuisProfil,
   type FactureRentab, type InfoPrestation, type SourceRentab, type LigneRentab, type ResultatDevis,
 } from "@/lib/rentabilite";
 
@@ -23,10 +23,11 @@ export default function RentabilitePage() {
   const [chargement, setChargement] = useState(true);
   const [erreur, setErreur] = useState<string | null>(null);
   const [tempsIndisponible, setTempsIndisponible] = useState(false);
-  const [brut, setBrut] = useState<{ r: ResultatDevis; statut: string; ttc: number; factures: FactureRentab[]; annee: string }[]>([]);
+  const [brut, setBrut] = useState<{ r: ResultatDevis; statut: string; ttc: number; factures: FactureRentab[]; annee: string; mois: string }[]>([]);
   const [source, setSource] = useState<SourceRentab>("devis");
   const [facturesIndisponibles, setFacturesIndisponibles] = useState(false);
   const [annee, setAnnee] = useState<string>("toutes");
+  const [mois, setMois] = useState<string>("tous"); // « AAAA-MM » du devis, ou « tous »
 
   useEffect(() => {
     let annule = false;
@@ -70,6 +71,7 @@ export default function RentabilitePage() {
           r: analyserDevis(d, d.devis_lignes ?? [], prixAchat, infos, taux, minutesReelles(d.id, projets, suiviParDevis.get(d.id)), achatReelParDevis.get(d.id) ?? null),
           statut: d.statut, ttc: Number(d.total_ttc) || 0, factures: facturesParDevis.get(d.id) ?? [],
           annee: (d.created_at ?? "").slice(0, 4) || "—",
+          mois: (d.created_at ?? "").slice(0, 7) || "—",
         }));
         if (annule) return;
         setTempsIndisponible(!!projR.error && !!suiviDevisR.error);
@@ -87,10 +89,15 @@ export default function RentabilitePage() {
   // Source : devis signés, ou devis ayant au moins une facture émise / payée (montants ramenés à la part réellement facturée).
   const resultats = useMemo(() => brut.flatMap(b => {
     const part = partCouverte(source, b.statut, b.ttc, b.factures);
-    return part == null ? [] : [{ ...proratiser(b.r, part), annee: b.annee }];
+    return part == null ? [] : [{ ...proratiser(b.r, part), annee: b.annee, mois: b.mois }];
   }), [brut, source]);
   const annees = useMemo(() => Array.from(new Set(resultats.map(r => r.annee))).sort().reverse(), [resultats]);
-  const filtres = useMemo(() => annee === "toutes" ? resultats : resultats.filter(r => r.annee === annee), [resultats, annee]);
+  const parAnnee = useMemo(() => annee === "toutes" ? resultats : resultats.filter(r => r.annee === annee), [resultats, annee]);
+  // Mois proposés : ceux qui ont des résultats, dans l'année choisie (ou sur toutes les années).
+  const moisDispo = useMemo(() => Array.from(new Set(parAnnee.map(r => r.mois))).sort().reverse(), [parAnnee]);
+  // Si le mois choisi n'existe plus (autre source ou autre année), on revient à « tous les mois ».
+  const moisActif = moisDispo.includes(mois) ? mois : "tous";
+  const filtres = useMemo(() => moisActif === "tous" ? parAnnee : parAnnee.filter(r => r.mois === moisActif), [parAnnee, moisActif]);
   const groupes = useMemo(() => grouperParType(filtres), [filtres]);
   const ca = filtres.reduce((a, r) => a + r.ca, 0), net = filtres.reduce((a, r) => a + r.net, 0);
   const margeGlobale = ca > 0 ? Math.round((net / ca) * 1000) / 10 : null;
@@ -115,9 +122,15 @@ export default function RentabilitePage() {
             <option value="payees">Factures payées</option>
           </select>
           {annees.length > 1 && (
-            <select value={annee} onChange={e => setAnnee(e.target.value)} className="input !w-auto" aria-label="Année">
+            <select value={annee} onChange={e => { setAnnee(e.target.value); setMois("tous"); }} className="input !w-auto" aria-label="Année">
               <option value="toutes">Toutes les années</option>
               {annees.map(a => <option key={a} value={a}>{a}</option>)}
+            </select>
+          )}
+          {moisDispo.length > 1 && (
+            <select value={moisActif} onChange={e => setMois(e.target.value)} className="input !w-auto" aria-label="Mois">
+              <option value="tous">Tous les mois</option>
+              {moisDispo.map(m => <option key={m} value={m}>{libelleMois(m)}</option>)}
             </select>
           )}
           </div>
@@ -163,7 +176,7 @@ export default function RentabilitePage() {
             )}
 
             {filtres.length === 0 ? (
-              <div className="card card-inner text-ink-500 text-sm">{source === "devis" ? "Aucun devis signé" : source === "emises" ? "Aucune facture émise" : "Aucune facture payée"}{annee !== "toutes" ? ` en ${annee}` : ""} pour le moment.</div>
+              <div className="card card-inner text-ink-500 text-sm">{source === "devis" ? "Aucun devis signé" : source === "emises" ? "Aucune facture émise" : "Aucune facture payée"}{moisActif !== "tous" ? ` en ${libelleMois(moisActif).toLowerCase()}` : annee !== "toutes" ? ` en ${annee}` : ""} pour le moment.</div>
             ) : (
               <>
                 <h2 className="font-semibold text-ink-800 mb-2 flex items-center gap-2"><TrendingUp size={17} className="text-volt-600" /> Marge par type de chantier</h2>
