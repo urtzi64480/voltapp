@@ -182,6 +182,7 @@ export interface GroupeType {
 }
 
 export function grouperParType(resultats: ResultatDevis[]): GroupeType[] {
+  // Un devis facturé ou encaissé sur plusieurs mois apparaît une fois par mois : on le compte une seule fois dans nbDevis.
   const map = new Map<string, ResultatDevis[]>();
   resultats.forEach(r => map.set(r.type, [...(map.get(r.type) ?? []), r]));
   const groupes: GroupeType[] = [];
@@ -192,7 +193,7 @@ export function grouperParType(resultats: ResultatDevis[]): GroupeType[] {
     const hEstChrono = chrono.reduce((a, r) => a + r.heuresEstimees, 0);
     const netChrono = chrono.reduce((a, r) => a + r.net, 0);
     groupes.push({
-      type, nbDevis: rs.length, ca: arrondi(ca), net: arrondi(net), margePct: ca > 0 ? arrondi((net / ca) * 100, 1) : null,
+      type, nbDevis: new Set(rs.map(r => r.id)).size, ca: arrondi(ca), net: arrondi(net), margePct: ca > 0 ? arrondi((net / ca) * 100, 1) : null,
       heuresEstimees: arrondi(rs.reduce((a, r) => a + r.heuresEstimees, 0), 2), heuresReelles: arrondi(hReel, 2), nbAvecTempsReel: chrono.length,
       ecartHeuresPct: hEstChrono > 0 && chrono.length > 0 ? arrondi(((hReel - hEstChrono) / hEstChrono) * 100, 1) : null,
       netParHeure: hReel > 0 ? arrondi(netChrono / hReel, 2) : null,
@@ -204,7 +205,7 @@ export function grouperParType(resultats: ResultatDevis[]): GroupeType[] {
 
 // ─── Source de l'analyse : devis signés, factures émises ou factures payées ─────────────────────────────────
 export type SourceRentab = "devis" | "emises" | "payees";
-export interface FactureRentab { devis_id?: string | null; statut: string; total_ttc?: number | null }
+export interface FactureRentab { devis_id?: string | null; statut: string; total_ttc?: number | null; date_emission?: string | null; paye_le?: string | null }
 
 /** Une facture « à envoyer » n'est pas encore émise. */
 export const STATUTS_EMIS = ["envoyee", "relance", "impayee", "payee"];
@@ -217,6 +218,35 @@ export function partCouverte(source: SourceRentab, statutDevis: string, ttcDevis
   if (!(ttcDevis > 0)) return 1;
   const somme = retenues.reduce((a, f) => a + nombre(f.total_ttc), 0);
   return Math.max(0, Math.min(1, somme / ttcDevis));
+}
+
+/** « AAAA-MM » d'une date (AAAA-MM-JJ ou horodatage ISO) ; null si la date est absente ou illisible. */
+export function moisDeDate(d?: string | null): string | null {
+  const m = typeof d === "string" ? /^(\d{4}-(?:0[1-9]|1[0-2]))/.exec(d) : null;
+  return m ? m[1] : null;
+}
+
+/**
+ * Répartition par mois d'un devis dans la source choisie, du plus ancien au plus récent.
+ * - Devis signés : un seul mois, celui du devis, part entière.
+ * - Factures payées : chaque facture compte dans le mois de sa DATE DE PAIEMENT (paye_le ; à défaut, date d'émission).
+ * - Factures émises : chaque facture compte dans le mois de sa date d'émission.
+ * Une date illisible retombe sur le mois du devis. La somme des parts égale la part totale de partCouverte.
+ */
+export function partsParMois(source: SourceRentab, statutDevis: string, ttcDevis: number, factures: FactureRentab[], moisDevis: string): { mois: string; part: number }[] {
+  const total = partCouverte(source, statutDevis, ttcDevis, factures);
+  if (total == null) return [];
+  if (source === "devis") return [{ mois: moisDevis, part: 1 }];
+  const retenues = factures.filter(f => source === "payees" ? f.statut === "payee" : STATUTS_EMIS.includes(f.statut));
+  const parMois = new Map<string, number>();
+  retenues.forEach(f => {
+    const mois = (source === "payees" ? moisDeDate(f.paye_le) ?? moisDeDate(f.date_emission) : moisDeDate(f.date_emission)) ?? moisDevis;
+    parMois.set(mois, (parMois.get(mois) ?? 0) + nombre(f.total_ttc));
+  });
+  const somme = Array.from(parMois.values()).reduce((a, v) => a + v, 0);
+  const mois = Array.from(parMois.keys()).sort();
+  if (!(somme > 0)) return [{ mois: mois[0] ?? moisDevis, part: total }];
+  return mois.map(m => ({ mois: m, part: total * (parMois.get(m) ?? 0) / somme }));
 }
 
 /** Ramène un résultat à la part facturée (chiffre d'affaires, achats, charges, net) ; les heures ne sont pas proratisées. */
