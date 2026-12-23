@@ -264,3 +264,10 @@ export function tarifHoraire(p: { ca: number; coutAchat: number; cotisations: nu
   const apresMateriel = nombre(p.ca) - nombre(p.coutAchat);
   return { heures: arrondi(h, 2), brut: arrondi(apresMateriel / h), net: arrondi((apresMateriel - nombre(p.cotisations) - nombre(p.impots)) / h) };
 }
+
+const NOMS_MOIS = ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"];
+/** « 2026-12 » → « Décembre 2026 ». Une valeur qui n'est pas de la forme AAAA-MM est renvoyée telle quelle. */
+export function libelleMois(cle: string): string {
+  const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(cle);
+  return m ? `${NOMS_MOIS[Number(m[2]) - 1]} ${m[1]}` : cle;
+}

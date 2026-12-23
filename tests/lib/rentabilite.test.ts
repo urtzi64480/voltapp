@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  analyserDevis, construirePrixAchatMap, facteurRemiseMateriau, grouperParType, heuresEstimees, minutesReelles, prixAchatMax, TAUX_PAR_DEFAUT, tauxDepuisProfil, TYPE_AUTRE, typeChantier,
+  analyserDevis, construirePrixAchatMap, facteurRemiseMateriau, grouperParType, heuresEstimees, libelleMois, minutesReelles, prixAchatMax, TAUX_PAR_DEFAUT, tauxDepuisProfil, TYPE_AUTRE, typeChantier,
   type InfoPrestation, type LigneRentab,
 } from "@/lib/rentabilite";
 
@@ -197,5 +197,18 @@ describe("facteurRemiseMateriau", () => {
     expect(facteurRemiseMateriau(lignes, undefined, 10)).toBe(1);
     expect(facteurRemiseMateriau(lignes, 150, 10)).toBe(1);
     expect(facteurRemiseMateriau(null as unknown as [], 10, 10)).toBe(1);
+  });
+});
+
+describe("libelleMois", () => {
+  it("met en forme un mois AAAA-MM", () => {
+    expect(libelleMois("2026-12")).toBe("Décembre 2026");
+    expect(libelleMois("2027-01")).toBe("Janvier 2027");
+    expect(libelleMois("2026-08")).toBe("Août 2026");
+  });
+  it("renvoie telle quelle une valeur invalide", () => {
+    expect(libelleMois("—")).toBe("—");
+    expect(libelleMois("2026-13")).toBe("2026-13");
+    expect(libelleMois("2026-00")).toBe("2026-00");
   });
 });
