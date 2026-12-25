@@ -1,9 +1,8 @@
 // src/app/demande/[userId]/layout.tsx
 import type { Metadata } from "next";
-import { VILLE_PRINCIPALE, RAYON_KM } from "@/lib/seo-zone";
 
-const title = `Elektron — Devis, RDV et urgence électricien à ${VILLE_PRINCIPALE} et alentours`;
-const description = `Demande de devis gratuit, prise de rendez-vous ou urgence électrique avec Elektron, électricien indépendant à ${VILLE_PRINCIPALE}. Intervention dans un rayon de ${RAYON_KM} km : Bayonne, Anglet, Biarritz, Cambo-les-Bains, Hasparren, Saint-Jean-de-Luz et tout le Pays Basque.`;
+const title = "Elektron — Devis, RDV et urgence électricien au Pays Basque et Sud Landes";
+const description = "Demande de devis gratuit, prise de rendez-vous ou urgence électrique avec Elektron, électricien indépendant. Intervention à Bayonne, Anglet, Biarritz, Cambo-les-Bains, Hasparren, Saint-Jean-de-Luz et dans tout le Pays Basque et le Sud Landes.";
 
 export const metadata: Metadata = {
   title,

@@ -634,7 +634,7 @@ function DemandePageContent({ userId }: { userId: string }) {
                 Commencer <ChevronRight size={16} />
               </div>
               <p className="text-ink-400 text-[10.5px] mt-2 text-center leading-snug">
-                60 km autour d&apos;Ustaritz
+                Pays Basque et Sud Landes
               </p>
             </div>
           </a>
