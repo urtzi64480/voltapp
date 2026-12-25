@@ -6,7 +6,7 @@
 // — pas de dépendance npm à ajouter à package.json, pas de clé d'API.
 //
 // Affiche : un cercle représentant le rayon de RAYON_KM autour de la base,
-// un marqueur pour la base (Jatxou), et un marqueur étiqueté pour chacune
+// un marqueur pour la base, et un marqueur étiqueté pour chacune
 // des "villes phares" (VILLES_PHARES) — volontairement un sous-ensemble
 // restreint (~12) plutôt que les ~50 communes de VILLES_COORDS, pour que la
 // carte reste lisible (les étiquettes se chevauchaient avec toutes les
@@ -20,7 +20,7 @@ import { useEffect, useRef, useState } from "react";
 import { MapPin, ChevronDown } from "lucide-react";
 import { loadLeaflet } from "@/lib/leaflet-cdn";
 import {
-  VILLE_PRINCIPALE,
+  ZONE_LIBELLE,
   RAYON_KM,
   COORDONNEES,
   ZONES,
@@ -67,7 +67,7 @@ export default function ZoneCarte() {
           dashArray: "6 6",
         }).addTo(map);
 
-        // Base — Jatxou
+        // Base (sans nom de commune)
         L.circleMarker([COORDONNEES.lat, COORDONNEES.lng], {
           radius: 7,
           color: "#fff",
@@ -76,7 +76,7 @@ export default function ZoneCarte() {
           fillOpacity: 1,
         })
           .addTo(map)
-          .bindTooltip(`${VILLE_PRINCIPALE} · Elektron`, {
+          .bindTooltip("Elektron", {
             permanent: true,
             direction: "top",
             offset: [0, -8],
@@ -136,8 +136,7 @@ export default function ZoneCarte() {
         <h2 className="section-title mb-0">Zone d'intervention</h2>
       </div>
       <p className="text-sm text-ink-500">
-        Basé à {VILLE_PRINCIPALE}, j'interviens dans un rayon d'environ{" "}
-        {RAYON_KM}&nbsp;km : Bayonne, Anglet, Biarritz, Saint-Jean-de-Luz,
+        J'interviens en {ZONE_LIBELLE} : Bayonne, Anglet, Biarritz, Saint-Jean-de-Luz,
         Cambo-les-Bains, Hasparren, et tout le Pays Basque.
       </p>
 

@@ -5,7 +5,7 @@ import ActionsAndGallery from "@/components/ActionsAndGallery";
 import TrackerAPropos from "@/components/TrackerAPropos";
 import LocalBusinessJsonLd from "@/components/LocalBusinessJsonLd";
 import ZoneCarte from "@/components/ZoneCarte";
-import { VILLE_PRINCIPALE, RAYON_KM } from "@/lib/seo-zone";
+import { ZONE_LIBELLE } from "@/lib/seo-zone";
 import { ChevronLeft } from "lucide-react";
 
 // Empêche Next.js de figer cette page au build : sans ça, les photos
@@ -35,8 +35,8 @@ export async function generateMetadata(): Promise<Metadata> {
 
   const icon = data?.logo_url || undefined;
 
-  const title = `Elektron — Électricien à ${VILLE_PRINCIPALE} et dans tout le Pays Basque`;
-  const description = `Électricien indépendant basé à ${VILLE_PRINCIPALE}, j'interviens dans un rayon de ${RAYON_KM} km : Bayonne, Anglet, Biarritz, Cambo-les-Bains, Hasparren, Saint-Jean-de-Luz et tout le Pays Basque. Devis gratuit, dépannage, mise aux normes, tableau électrique.`;
+  const title = `Elektron — Électricien en ${ZONE_LIBELLE}`;
+  const description = `Électricien indépendant, j'interviens en ${ZONE_LIBELLE} : Bayonne, Anglet, Biarritz, Cambo-les-Bains, Hasparren, Saint-Jean-de-Luz et tout le Pays Basque. Devis gratuit, dépannage, mise aux normes, tableau électrique.`;
 
   return {
     title,
@@ -94,7 +94,7 @@ export default async function AProposPage() {
               <div className="absolute -top-3 -left-3 w-full h-full rounded-2xl bg-volt-500" />
               <img
                 src="/images/ben-elektron-bw.jpg"
-                alt={`Benoît, électricien Elektron à ${VILLE_PRINCIPALE}`}
+                alt={`Benoît, électricien Elektron en ${ZONE_LIBELLE}`}
                 className="relative w-full rounded-2xl object-cover shadow-sm border border-ink-200"
               />
             </div>
@@ -102,7 +102,7 @@ export default async function AProposPage() {
             {/* Texte de présentation */}
             <div>
               <p className="text-volt-600 text-xs font-semibold uppercase tracking-wider mb-2">
-                Elektron · Électricien à {VILLE_PRINCIPALE} et alentours
+                Elektron · Électricien en {ZONE_LIBELLE}
               </p>
               <h1 className="font-display text-3xl sm:text-4xl text-ink-900 leading-tight mb-4">
                 Benoît, votre futur électricien
