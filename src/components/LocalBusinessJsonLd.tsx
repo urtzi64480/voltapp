@@ -11,7 +11,7 @@
 // head/body — les crawlers lisent le <script type="application/ld+json">
 // où qu'il soit dans le HTML rendu.
 
-import { VILLE_PRINCIPALE, RAYON_KM, COORDONNEES, TOUTES_VILLES } from "@/lib/seo-zone";
+import { ZONE_LIBELLE, RAYON_KM, COORDONNEES, TOUTES_VILLES } from "@/lib/seo-zone";
 
 const TELEPHONE = "+33769995222";
 const SITE_URL = "https://elektron-electricite.fr";
@@ -25,9 +25,9 @@ export default function LocalBusinessJsonLd() {
     url: SITE_URL,
     telephone: TELEPHONE,
     priceRange: "€€",
+    description: `Électricien indépendant — ${ZONE_LIBELLE}.`,
     address: {
       "@type": "PostalAddress",
-      addressLocality: VILLE_PRINCIPALE,
       addressRegion: "Pyrénées-Atlantiques",
       addressCountry: "FR",
     },
@@ -38,6 +38,8 @@ export default function LocalBusinessJsonLd() {
     },
     // Rayon d'intervention "à vol d'oiseau" pour les moteurs qui exploitent GeoCircle
     areaServed: [
+      { "@type": "AdministrativeArea", name: "Pays Basque" },
+      { "@type": "AdministrativeArea", name: "Sud Landes" },
       {
         "@type": "GeoCircle",
         geoMidpoint: {

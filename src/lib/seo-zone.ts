@@ -9,13 +9,17 @@
 // ⚠️ Liste indicative : les distances routières réelles peuvent différer
 // du rayon à vol d'oiseau, et les coordonnées de VILLES_COORDS sont des
 // estimations approximatives (centre-bourg), pas des relevés GPS précis.
-// Ben peut ajuster VILLE_PRINCIPALE, COORDONNEES et les groupes ci-dessous
+// Ben peut ajuster COORDONNEES et les groupes ci-dessous
 // si certaines communes sont trop/pas assez loin, ou mal placées sur la carte.
 
-export const VILLE_PRINCIPALE = "Jatxou";
+// Libellé public de la zone (demande de Ben, 2026-12-25) : aucune commune d'attache ni rayon en km
+// dans les textes, titres, descriptions ou données structurées.
+export const ZONE_LIBELLE = "Pays Basque et Sud Landes";
+
+// Rayon utilisé uniquement pour dessiner le cercle de la carte et le GeoCircle (jamais affiché en texte).
 export const RAYON_KM = 40;
 
-// Coordonnées approximatives de Jatxou (centre du rayon d'intervention)
+// Coordonnées approximatives du centre du rayon d'intervention (non affichées)
 export const COORDONNEES = {
   lat: 43.3858,
   lng: -1.4169,
@@ -28,8 +32,6 @@ export interface ZoneGroupe {
 
 // Groupes géographiques, du plus proche au plus périphérique.
 // Chaque ville n'apparaît qu'une seule fois, dans son groupe le plus pertinent.
-// Jatxou n'apparaît pas dans les listes ci-dessous : c'est la base (voir
-// VILLE_PRINCIPALE), pas une "ville desservie" au même titre que les autres.
 export const ZONES: ZoneGroupe[] = [
   {
     label: "Agglomération Bayonne – Anglet – Biarritz et littoral",
@@ -58,7 +60,7 @@ export const ZONES: ZoneGroupe[] = [
     ],
   },
   {
-    label: "Vallée de la Nive (autour de Jatxou)",
+    label: "Vallée de la Nive",
     villes: [
       "Ustaritz",
       "Villefranque",
@@ -141,7 +143,7 @@ export const VILLES_COORDS: Record<string, Coord> = {
   "Ainhoa": { lat: 43.3167, lng: -1.5006 },
   "Biriatou": { lat: 43.3339, lng: -1.7331 },
 
-  // Vallée de la Nive (autour de Jatxou)
+  // Vallée de la Nive
   "Ustaritz": { lat: 43.3833, lng: -1.4500 },
   "Villefranque": { lat: 43.4392, lng: -1.4419 },
   "Halsou": { lat: 43.3833, lng: -1.4333 },
