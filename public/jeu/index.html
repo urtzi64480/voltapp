@@ -228,7 +228,7 @@ var CONFIG={
   CHECKLIST_URL:'/jeu/guide-nf-c-15-100-elektron.pdf',
   REQUIRE_PHONE:true,
   OFFER:'Déplacement offert sur votre 1er devis signé',
-  OFFER_ZONE:'60 km autour d’Ustaritz',
+  OFFER_ZONE:'Pays Basque et Sud Landes',
   VALID_DAYS:30,
   PASS_RATE:0.8,            // précision globale minimale pour ouvrir le coffre
   LIVES:3,                  // chocs autorisés par pièce
@@ -743,7 +743,7 @@ function renderIntro(){
    +'<div class="offer">Ouvrez le coffre et gagnez : <b>'+esc(CONFIG.OFFER)+'</b></div>'
    +'<p class="muted">4 pièces + 1 tableau piégé. Environ 5 minutes par niveau. Il faut au moins <b>'+pct(CONFIG.PASS_RATE)+' % de bonnes réponses</b> pour ouvrir le coffre. Ça se mérite !</p></div>'
    +'<button class="btn" data-act="hub">'+(started?'Reprendre la partie':'Entrer dans la maison')+'</button>'
-   +'<details><summary>Conditions de l’offre</summary><p>'+esc(CONFIG.OFFER)+', dans un rayon de '+esc(CONFIG.OFFER_ZONE)+', valable '+CONFIG.VALID_DAYS+' jours à compter de la réception du code. Un code par foyer, non cumulable avec une autre offre. Jeu à but pédagogique : il ne remplace pas l’avis d’un électricien sur une installation réelle.</p></details>'
+   +'<details><summary>Conditions de l’offre</summary><p>'+esc(CONFIG.OFFER)+', sur la zone « '+esc(CONFIG.OFFER_ZONE)+' », valable '+CONFIG.VALID_DAYS+' jours à compter de la réception du code. Un code par foyer, non cumulable avec une autre offre. Jeu à but pédagogique : il ne remplace pas l’avis d’un électricien sur une installation réelle.</p></details>'
    +'</div>');
 }
 
@@ -1064,7 +1064,7 @@ function renderCode(){
    +'<h2>Gégé est battu. Respect.</h2>'
    +'<p>Votre code <b>'+esc(CONFIG.OFFER.toLowerCase())+'</b> :</p>'
    +'<div class="code" id="codebox">'+esc(l.code)+'</div>'
-   +'<p class="muted">'+(expired?'⚠️ Ce code a expiré le ':'Valable jusqu’au ')+esc(fmtDate(exp))+'. Rayon : '+esc(CONFIG.OFFER_ZONE)+'. Un code par foyer, sur un 1er devis signé. Faites-en une capture d’écran !'+(l.sent===false?'<br><b>Votre code est enregistré sur cet appareil. Si vous ne recevez pas de nouvelles, rappelez-nous avec ce code.</b>':'')+'</p>'
+   +'<p class="muted">'+(expired?'⚠️ Ce code a expiré le ':'Valable jusqu’au ')+esc(fmtDate(exp))+'. Zone : '+esc(CONFIG.OFFER_ZONE)+'. Un code par foyer, sur un 1er devis signé. Faites-en une capture d’écran !'+(l.sent===false?'<br><b>Votre code est enregistré sur cet appareil. Si vous ne recevez pas de nouvelles, rappelez-nous avec ce code.</b>':'')+'</p>'
    +'<button class="btn green" data-act="copy">Copier le code</button>'
    +contact
    +(canShare?'<button class="btn ghost" data-act="share">Défier un ami 💪</button>':'')
