@@ -9,12 +9,20 @@ import { createClient } from "@supabase/supabase-js";
 import { attestationUtilisable, type InfosAssurance } from "@/lib/assurance";
 
 export const dynamic = "force-dynamic";
+export const revalidate = 0;
+export const fetchCache = "force-no-store"; // Next met en cache les fetch de supabase-js : sans ça la route relisait l'ANCIENNE ligne de profil (ancienne attestation, fichier supprimé → « n'a pas pu être ouverte »).
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const BUCKET = "documents-pro";
 // Jamais de copie en cache (navigateur, visionneuse PDF du téléphone, CDN) : après un remplacement, c'est toujours la dernière attestation.
 const SANS_CACHE = { "cache-control": "no-store, no-cache, must-revalidate, max-age=0", pragma: "no-cache", expires: "0", "cdn-cache-control": "no-store", "vercel-cdn-cache-control": "no-store" } as const;
 
 /** Type du fichier d'après son contenu (signature binaire) ; null = format non servi. */
+/** Client Supabase serveur sans aucun cache de données Next (ligne de profil et fichier toujours relus à chaque requête). */
+const clientSansCache = () => createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!, {
+  global: { fetch: (input, init) => fetch(input, { ...init, cache: "no-store" }) },
+  auth: { persistSession: false },
+});
+
 function typeMime(b: Uint8Array): { mime: string; ext: string } | null {
   if (b.length > 4 && b[0] === 0x25 && b[1] === 0x50 && b[2] === 0x44 && b[3] === 0x46) return { mime: "application/pdf", ext: "pdf" };
   if (b.length > 8 && b[0] === 0x89 && b[1] === 0x50 && b[2] === 0x4e && b[3] === 0x47) return { mime: "image/png", ext: "png" };
@@ -29,7 +37,7 @@ const page = (message: string, status: number) => new NextResponse(
 );
 
 async function attestationDe(userId: string): Promise<{ chemin: string; nom: string | null; depot: string | null } | null> {
-  const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+  const supabase = clientSansCache();
   const { data, error } = await supabase.from("profil")
     .select("assurance_assureur, assurance_debut, assurance_fin, assurance_fichier, assurance_fichier_nom").eq("id", userId).maybeSingle();
   if (error || !data) return null;
@@ -49,7 +57,7 @@ export async function GET(req: NextRequest) {
     if (verifier) return NextResponse.json({ disponible: !!att, version: att ? (att.chemin.split("/").pop() ?? "") : null, nom: att?.nom ?? null, depot: att?.depot ?? null }, { headers: SANS_CACHE });
     if (!att) return page("L'attestation n'est pas disponible en ligne pour le moment. Vous pouvez me la demander directement, je vous l'envoie avec plaisir.", 404);
 
-    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
+    const supabase = clientSansCache();
     const { data, error } = await supabase.storage.from(BUCKET).download(att.chemin);
     if (error || !data) return page("L'attestation n'a pas pu être ouverte. Merci de réessayer dans un instant.", 502);
     const octets = new Uint8Array(await data.arrayBuffer());
