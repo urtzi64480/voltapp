@@ -23,10 +23,18 @@ export function etatAssurance(a: InfosAssurance | null | undefined, maintenant: 
   if (debut != null && auj < debut) return { etat: "non_commencee", joursRestants: reste };
   return { etat: reste <= DELAI_ALERTE_JOURS ? "bientot" : "valide", joursRestants: reste };
 }
-/** Une attestation peut être jointe / citée à un client seulement si elle est en cours de validité. */
-export const attestationUtilisable = (a: InfosAssurance | null | undefined, maintenant?: Date): boolean => {
+/** Renouvellement : une attestation déposée à l'avance (début de validité dans les 45 jours) est déjà utilisable, sinon la page publique
+ *  ne montrerait plus rien entre le remplacement de l'ancienne attestation et le jour de début de la nouvelle. */
+export const DELAI_RENOUVELLEMENT_JOURS = 45;
+/** Une attestation peut être jointe / citée à un client seulement si elle est en cours de validité (ou si c'est un renouvellement imminent). */
+export const attestationUtilisable = (a: InfosAssurance | null | undefined, maintenant: Date = new Date()): boolean => {
   const e = etatAssurance(a, maintenant).etat;
-  return e === "valide" || e === "bientot";
+  if (e === "valide" || e === "bientot") return true;
+  if (e === "non_commencee") {
+    const debut = jour(a?.assurance_debut);
+    return debut != null && debut - aujourdhuiJour(maintenant) <= DELAI_RENOUVELLEMENT_JOURS;
+  }
+  return false;
 };
 
 const net = (s?: string | null) => (s ?? "").replace(/\s+/g, " ").trim();

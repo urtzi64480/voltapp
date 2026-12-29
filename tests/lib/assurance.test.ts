@@ -22,6 +22,9 @@ describe("etatAssurance", () => {
     expect(attestationUtilisable(base, NOW)).toBe(true);
     expect(attestationUtilisable({ ...base, assurance_fin: "2026-11-01" }, NOW)).toBe(false);
     expect(attestationUtilisable({}, NOW)).toBe(false);
+    // renouvellement déposé à l'avance : utilisable dans les 45 jours avant le début, pas au-delà
+    expect(attestationUtilisable({ ...base, assurance_debut: "2027-01-01", assurance_fin: "2027-12-31" }, new Date(2026, 11, 29))).toBe(true);
+    expect(attestationUtilisable({ ...base, assurance_debut: "2027-03-01", assurance_fin: "2028-02-28" }, new Date(2026, 11, 29))).toBe(false);
   });
 });
 
