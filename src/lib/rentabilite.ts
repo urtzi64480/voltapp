@@ -172,7 +172,7 @@ export function analyserDevis(
 }
 
 export interface GroupeType {
-  type: string; nbDevis: number; ca: number; net: number; margePct: number | null;
+  type: string; nbDevis: number; ca: number; net: number; cotisations: number; margePct: number | null;
   heuresEstimees: number; heuresReelles: number; nbAvecTempsReel: number;
   /** (réel − estimé) / estimé, sur les seuls devis qui ont un temps réel saisi — null si non comparable. */
   ecartHeuresPct: number | null;
@@ -193,7 +193,7 @@ export function grouperParType(resultats: ResultatDevis[]): GroupeType[] {
     const hEstChrono = chrono.reduce((a, r) => a + r.heuresEstimees, 0);
     const netChrono = chrono.reduce((a, r) => a + r.net, 0);
     groupes.push({
-      type, nbDevis: new Set(rs.map(r => r.id)).size, ca: arrondi(ca), net: arrondi(net), margePct: ca > 0 ? arrondi((net / ca) * 100, 1) : null,
+      type, nbDevis: new Set(rs.map(r => r.id)).size, ca: arrondi(ca), net: arrondi(net), cotisations: arrondi(rs.reduce((a, r) => a + r.cotisations, 0)), margePct: ca > 0 ? arrondi((net / ca) * 100, 1) : null,
       heuresEstimees: arrondi(rs.reduce((a, r) => a + r.heuresEstimees, 0), 2), heuresReelles: arrondi(hReel, 2), nbAvecTempsReel: chrono.length,
       ecartHeuresPct: hEstChrono > 0 && chrono.length > 0 ? arrondi(((hReel - hEstChrono) / hEstChrono) * 100, 1) : null,
       netParHeure: hReel > 0 ? arrondi(netChrono / hReel, 2) : null,
