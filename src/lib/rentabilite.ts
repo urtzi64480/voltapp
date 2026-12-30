@@ -301,3 +301,42 @@ export function libelleMois(cle: string): string {
   const m = /^(\d{4})-(0[1-9]|1[0-2])$/.exec(cle);
   return m ? `${NOMS_MOIS[Number(m[2]) - 1]} ${m[1]}` : cle;
 }
+
+
+// ─── Détail des cotisations par facture (main d'œuvre / matériel) ───────────────────────────────────────────
+export interface FactureDetail extends FactureRentab { id?: string | null; numero?: string | null }
+export interface InfoDevisCotis { id: string; numero: string; objet: string; statut: string; ttc: number; ts: number; tm: number; mois: string }
+export interface LigneCotisation {
+  cle: string; mois: string; devisId: string; devisNumero: string; objet: string; factureNumero: string | null;
+  /** Part TTC du devis couverte par cette facture (ou le devis entier pour la source « devis signés »). */
+  montant: number;
+  /** Main d'œuvre (service) et matériel, hors taxes, ramenés à la part couverte. */
+  service: number; materiel: number;
+  cotisService: number; cotisMateriau: number; cotisations: number;
+}
+
+/**
+ * Cotisations sociales facture par facture : chaque facture retenue (selon la source) porte sa part du devis, qui se répartit entre
+ * main d'œuvre (taux « service ») et matériel (taux « matériau »). Mêmes parts et mêmes taux que `partsParMois` + `analyserDevis` :
+ * la somme des lignes d'un mois égale les cotisations affichées en carte.
+ */
+export function detailCotisations(source: SourceRentab, d: InfoDevisCotis, factures: FactureDetail[], taux: TauxRentabilite): LigneCotisation[] {
+  const total = partCouverte(source, d.statut, d.ttc, factures);
+  if (total == null) return [];
+  const ligne = (cle: string, mois: string, factureNumero: string | null, part: number): LigneCotisation => {
+    const service = d.ts * part, materiel = d.tm * part;
+    const cs = service * taux.cotisService / 100, cm = materiel * taux.cotisMateriau / 100;
+    return {
+      cle, mois, devisId: d.id, devisNumero: d.numero, objet: d.objet, factureNumero, montant: arrondi(d.ttc * part),
+      service: arrondi(service), materiel: arrondi(materiel), cotisService: arrondi(cs), cotisMateriau: arrondi(cm), cotisations: arrondi(cs + cm),
+    };
+  };
+  if (source === "devis") return [ligne(`${d.id}-devis`, d.mois, null, 1)];
+  const retenues = factures.filter(f => source === "payees" ? f.statut === "payee" : STATUTS_EMIS.includes(f.statut));
+  const somme = retenues.reduce((a, f) => a + nombre(f.total_ttc), 0);
+  return retenues.map((f, i) => {
+    const mois = (source === "payees" ? moisDeDate(f.paye_le) ?? moisDeDate(f.date_emission) : moisDeDate(f.date_emission)) ?? d.mois;
+    const part = somme > 0 ? total * nombre(f.total_ttc) / somme : total / retenues.length;
+    return ligne(`${d.id}-${f.id ?? i}`, mois, f.numero ?? null, part);
+  }).sort((a, b) => a.mois.localeCompare(b.mois));
+}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  analyserDevis, construirePrixAchatMap, facteurRemiseMateriau, grouperParType, heuresEstimees, libelleMois, minutesReelles, moisDeDate, partsParMois, prixAchatMax, TAUX_PAR_DEFAUT, tauxDepuisProfil, TYPE_AUTRE, typeChantier,
+  analyserDevis, construirePrixAchatMap, detailCotisations, facteurRemiseMateriau, grouperParType, heuresEstimees, libelleMois, minutesReelles, moisDeDate, partsParMois, prixAchatMax, TAUX_PAR_DEFAUT, tauxDepuisProfil, TYPE_AUTRE, typeChantier,
   type InfoPrestation, type LigneRentab,
 } from "@/lib/rentabilite";
 
@@ -84,6 +84,30 @@ describe("analyserDevis (mêmes formules que la page de rentabilité d'un devis)
   it("valeurs nulles ou invalides tolérées", () => {
     const r = analyserDevis({ id: "x", total_service: null, total_materiau: undefined, total_ttc: NaN }, [{ quantite: null, prix_unitaire: null }], {}, prest, TAUX_PAR_DEFAUT, 0);
     expect(r).toMatchObject({ ca: 0, net: 0, margePct: null });
+  });
+});
+
+describe("detailCotisations", () => {
+  const taux = { cotisService: 20, cotisMateriau: 10, irService: 0, irMateriau: 0 };
+  const d = { id: "d1", numero: "D-1", objet: "Tableau", statut: "signe", ttc: 1000, ts: 600, tm: 400, mois: "2026-11" };
+  it("une facture payée : main d'œuvre et matériel séparés, au prorata du devis", () => {
+    const l = detailCotisations("payees", d, [{ id: "f1", numero: "F-1", statut: "payee", total_ttc: 500, paye_le: "2026-12-10", date_emission: "2026-11-30" }], taux);
+    expect(l).toHaveLength(1);
+    expect(l[0]).toMatchObject({ mois: "2026-12", factureNumero: "F-1", montant: 500, service: 300, materiel: 200, cotisService: 60, cotisMateriau: 20, cotisations: 80 });
+  });
+  it("deux factures sur deux mois : une ligne chacune, la somme = cotisations du devis", () => {
+    const l = detailCotisations("payees", d, [
+      { id: "f1", numero: "F-1", statut: "payee", total_ttc: 400, paye_le: "2026-11-20" },
+      { id: "f2", numero: "F-2", statut: "payee", total_ttc: 600, paye_le: "2026-12-05" },
+    ], taux);
+    expect(l.map(x => x.mois)).toEqual(["2026-11", "2026-12"]);
+    expect(l.reduce((a, x) => a + x.cotisations, 0)).toBeCloseTo(600 * 0.2 + 400 * 0.1, 1);
+  });
+  it("facture non payée ignorée en « payées » ; devis signés : une ligne sans numéro de facture", () => {
+    expect(detailCotisations("payees", d, [{ id: "f1", statut: "envoyee", total_ttc: 1000 }], taux)).toEqual([]);
+    const l = detailCotisations("devis", d, [], taux);
+    expect(l).toHaveLength(1);
+    expect(l[0]).toMatchObject({ factureNumero: null, cotisations: 160 });
   });
 });
 
