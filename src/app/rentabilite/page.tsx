@@ -24,10 +24,26 @@ export default function RentabilitePage() {
   const [erreur, setErreur] = useState<string | null>(null);
   const [tempsIndisponible, setTempsIndisponible] = useState(false);
   const [brut, setBrut] = useState<{ r: ResultatDevis; statut: string; ttc: number; factures: FactureRentab[]; mois: string }[]>([]);
-  const [source, setSource] = useState<SourceRentab>("devis");
+  const [source, setSource] = useState<SourceRentab>("payees");
   const [facturesIndisponibles, setFacturesIndisponibles] = useState(false);
   const [annee, setAnnee] = useState<string>("toutes");
-  const [mois, setMois] = useState<string>("tous"); // « AAAA-MM » du devis, ou « tous »
+  // « auto » = mois en cours (ou le plus récent qui a des résultats) ; « tous » ; ou « AAAA-MM ». Toujours classé par mois.
+  const [mois, setMois] = useState<string>("auto");
+  const [prefLue, setPrefLue] = useState(false);
+  // Les choix (source, année, mois) sont mémorisés sur cet appareil : la page se rouvre toujours sur la même vue.
+  useEffect(() => {
+    try {
+      const p = JSON.parse(localStorage.getItem("voltapp_rentabilite_vue") ?? "null") as { source?: string; annee?: string; mois?: string } | null;
+      if (p?.source === "devis" || p?.source === "emises" || p?.source === "payees") setSource(p.source);
+      if (typeof p?.annee === "string") setAnnee(p.annee);
+      if (typeof p?.mois === "string") setMois(p.mois);
+    } catch { /* stockage indisponible : vue par défaut */ }
+    setPrefLue(true);
+  }, []);
+  useEffect(() => {
+    if (!prefLue) return;
+    try { localStorage.setItem("voltapp_rentabilite_vue", JSON.stringify({ source, annee, mois })); } catch { /* facultatif */ }
+  }, [prefLue, source, annee, mois]);
 
   useEffect(() => {
     let annule = false;
@@ -98,10 +114,12 @@ export default function RentabilitePage() {
   // Mois proposés : ceux qui ont des résultats, dans l'année choisie (ou sur toutes les années).
   const moisDispo = useMemo(() => Array.from(new Set(parAnnee.map(r => r.mois))).sort().reverse(), [parAnnee]);
   // Si le mois choisi n'existe plus (autre source ou autre année), on revient à « tous les mois ».
-  const moisActif = moisDispo.includes(mois) ? mois : "tous";
+  const moisCourant = new Date().toISOString().slice(0, 7);
+  const moisActif = mois === "auto" ? (moisDispo.includes(moisCourant) ? moisCourant : (moisDispo[0] ?? "tous")) : moisDispo.includes(mois) ? mois : "tous";
   const filtres = useMemo(() => moisActif === "tous" ? parAnnee : parAnnee.filter(r => r.mois === moisActif), [parAnnee, moisActif]);
   const groupes = useMemo(() => grouperParType(filtres), [filtres]);
   const ca = filtres.reduce((a, r) => a + r.ca, 0), net = filtres.reduce((a, r) => a + r.net, 0);
+  const cotisations = filtres.reduce((a, r) => a + r.cotisations, 0), impots = filtres.reduce((a, r) => a + r.impots, 0);
   const margeGlobale = ca > 0 ? Math.round((net / ca) * 1000) / 10 : null;
   const nbDevis = new Set(filtres.map(r => r.id)).size;
   const sansCout = filtres.reduce((a, r) => a + r.lignesSansCout, 0);
@@ -124,13 +142,13 @@ export default function RentabilitePage() {
             <option value="emises">Factures émises</option>
             <option value="payees">Factures payées</option>
           </select>
-          {annees.length > 1 && (
-            <select value={annee} onChange={e => { setAnnee(e.target.value); setMois("tous"); }} className="input !w-auto" aria-label="Année">
+          {annees.length > 0 && (
+            <select value={annee} onChange={e => { setAnnee(e.target.value); setMois("auto"); }} className="input !w-auto" aria-label="Année">
               <option value="toutes">Toutes les années</option>
               {annees.map(a => <option key={a} value={a}>{a}</option>)}
             </select>
           )}
-          {moisDispo.length > 1 && (
+          {moisDispo.length > 0 && (
             <select value={moisActif} onChange={e => setMois(e.target.value)} className="input !w-auto" aria-label="Mois">
               <option value="tous">Tous les mois</option>
               {moisDispo.map(m => <option key={m} value={m}>{libelleMois(m)}</option>)}
@@ -150,10 +168,11 @@ export default function RentabilitePage() {
 
         {!chargement && !erreur && (
           <>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3 mb-6">
+            <div className="grid grid-cols-2 md:grid-cols-5 gap-3 mb-6">
               {[
                 { label: source === "devis" ? "Devis signés" : source === "emises" ? "Devis facturés" : "Devis encaissés", value: String(nbDevis), sub: "analysés" },
                 { label: "Chiffre d'affaires", value: fmt(ca), sub: source === "devis" ? "total TTC des devis" : "TTC facturé (au prorata du devis)" },
+                { label: "Cotisations sociales", value: fmt(cotisations), sub: `à payer${moisActif !== "tous" ? ` sur ${libelleMois(moisActif).toLowerCase()}` : ""}${impots > 0 ? ` · impôt ${fmt(impots)}` : ""}` },
                 { label: "Net après charges", value: fmt(net), sub: "cotisations, impôt et achats déduits" },
                 { label: "Marge nette", value: margeGlobale == null ? "—" : `${margeGlobale} %`, sub: "du chiffre d'affaires", classe: couleurMarge(margeGlobale) },
               ].map(k => (
@@ -197,7 +216,8 @@ export default function RentabilitePage() {
                           <p className={cn("text-xs font-semibold", couleurMarge(g.margePct))}>{g.margePct == null ? "—" : `${g.incomplet ? "≈ " : ""}${g.margePct} %`}</p>
                         </div>
                       </div>
-                      <div className="mt-3 pt-3 border-t border-ink-100 grid grid-cols-3 gap-2 text-xs">
+                      <div className="mt-3 pt-3 border-t border-ink-100 grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+                        <div><p className="text-ink-400">Cotisations</p><p className="font-semibold text-ink-800">{fmt(g.cotisations)}</p></div>
                         <div><p className="text-ink-400">Heures estimées</p><p className="font-semibold text-ink-800">{g.heuresEstimees > 0 ? heures(g.heuresEstimees) : "—"}</p></div>
                         <div><p className="text-ink-400">Heures réelles</p><p className="font-semibold text-ink-800">{g.nbAvecTempsReel > 0 ? heures(g.heuresReelles) : "—"}</p></div>
                         <div>
@@ -220,7 +240,7 @@ export default function RentabilitePage() {
                     <Link key={`${r.id}-${r.mois}`} href={`/devis/${r.id}/rentabilite`} className="flex items-center justify-between gap-3 p-3 hover:bg-ink-50">
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-ink-900 truncate">{r.numero}{r.objet ? ` · ${r.objet}` : ""}</p>
-                        <p className="text-xs text-ink-400">{r.type} · {fmt(r.ca)}{source !== "devis" && ` · ${source === "payees" ? "payé" : "émis"} en ${libelleMois(r.mois).toLowerCase()}`}
+                        <p className="text-xs text-ink-400">{r.type} · {fmt(r.ca)} · cotisations {fmt(r.cotisations)}{source !== "devis" && ` · ${source === "payees" ? "payé" : "émis"} en ${libelleMois(r.mois).toLowerCase()}`}
                           {r.heuresEstimees > 0 && ` · ${heures(r.heuresEstimees)} estimées`}
                           {r.heuresReelles != null && ` · ${heures(r.heuresReelles)} réelles`}
                         </p>

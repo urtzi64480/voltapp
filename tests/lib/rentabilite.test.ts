@@ -99,6 +99,10 @@ describe("grouperParType", () => {
     expect(g.map(x => x.type)).toEqual(["Tableau", "Appareillage"]);
     expect(g[0]).toMatchObject({ nbDevis: 2, ca: 1500, net: 700, margePct: 46.7, heuresEstimees: 15 });
   });
+  it("somme les cotisations par type", () => {
+    const g = grouperParType([{ ...rs[0], cotisations: 120 }, { ...rs[1], cotisations: 30.5 }])[0];
+    expect(g.cotisations).toBe(150.5);
+  });
   it("écart d'heures et net/heure calculés sur les SEULS devis chronométrés", () => {
     const t = grouperParType(rs)[0];
     expect(t).toMatchObject({ nbAvecTempsReel: 1, heuresReelles: 12, ecartHeuresPct: 20, netParHeure: 50 });
