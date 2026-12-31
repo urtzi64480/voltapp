@@ -1,6 +1,7 @@
 // src/app/api/public/track/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
+import { getClientIp, limiteMemoire, corpsTropGros } from "@/lib/rate-limit";
 
 type TrackTable = "demande_visites" | "demande_clics";
 
@@ -10,6 +11,9 @@ const borne = (v: unknown, max: number): string | null =>
   typeof v === "string" && v ? v.slice(0, max) : null;
 
 export async function POST(req: NextRequest) {
+  if (corpsTropGros(req, 20_000)) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
+  // Réponse « ok » silencieuse au-delà de 60 appels / minute / IP : le suivi ne doit jamais être un moyen de saturer la base.
+  if (limiteMemoire(`track:${getClientIp(req)}`, 60, 60_000)) return NextResponse.json({ success: true });
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
 

@@ -42,9 +42,9 @@ describe("isRateLimited", () => {
     expect(await isRateLimited(sb, "", "devis")).toBe(false);
     expect(sb.from).not.toHaveBeenCalled();
   });
-  it("erreur base : fail open (journalisé)", async () => {
+  it("erreur base : fail closed (journalisé)", async () => {
     const spy = vi.spyOn(console, "error").mockImplementation(() => {});
-    expect(await isRateLimited(clientCount(99, { message: "x" }).sb, "1.1.1.1", "devis")).toBe(false);
+    expect(await isRateLimited(clientCount(99, { message: "x" }).sb, "1.1.1.1", "devis")).toBe(true);
     expect(spy).toHaveBeenCalled();
   });
   it("fenêtre glissante de 15 min sur la bonne IP et le bon type", async () => {
@@ -68,5 +68,23 @@ describe("recordAttempt", () => {
     vi.spyOn(console, "error").mockImplementation(() => {});
     insert.mockResolvedValueOnce({ error: { message: "x" } });
     await expect(recordAttempt(sb, "2.2.2.2", "rdv")).resolves.toBeUndefined();
+  });
+});
+
+import { limiteMemoire, corpsTropGros } from "@/lib/rate-limit";
+describe("limiteMemoire / corpsTropGros", () => {
+  it("bloque au-delà du quota puis libère après la fenêtre", () => {
+    const t = 1_000_000;
+    expect(limiteMemoire("k1", 2, 1000, t)).toBe(false);
+    expect(limiteMemoire("k1", 2, 1000, t + 1)).toBe(false);
+    expect(limiteMemoire("k1", 2, 1000, t + 2)).toBe(true);
+    expect(limiteMemoire("k1", 2, 1000, t + 2000)).toBe(false);
+    expect(limiteMemoire("k2", 2, 1000, t)).toBe(false);
+  });
+  it("refuse un corps annoncé trop gros", () => {
+    const r = (n: string) => new Request("https://x.fr", { method: "POST", headers: { "content-length": n } });
+    expect(corpsTropGros(r("300000"), 200_000)).toBe(true);
+    expect(corpsTropGros(r("1000"), 200_000)).toBe(false);
+    expect(corpsTropGros(new Request("https://x.fr"), 200_000)).toBe(false);
   });
 });

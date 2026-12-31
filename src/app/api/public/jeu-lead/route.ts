@@ -3,7 +3,7 @@
 // dans demandes_client (visibles dans /leads, avec notification push), comme une demande de devis.
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
+import { isRateLimited, recordAttempt, getClientIp, isTooFast, corpsTropGros } from "@/lib/rate-limit";
 import { notifierProprietaire } from "@/lib/push-serveur";
 import { notifDemandeDevis } from "@/lib/push-evenements";
 import { jeuActif, jeuPromo } from "@/lib/jeux-promo";
@@ -16,6 +16,7 @@ const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const txt = (v: unknown, max: number) => (typeof v === "string" ? v.trim().slice(0, max) : "");
 
 export async function POST(req: NextRequest) {
+  if (corpsTropGros(req, 100000)) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
   const body = await req.json().catch(() => null) as Record<string, unknown> | null;
   if (!body || typeof body.source !== "string" || !jeuPromo(body.source)) {
     return NextResponse.json({ error: "Requête invalide." }, { status: 400 });

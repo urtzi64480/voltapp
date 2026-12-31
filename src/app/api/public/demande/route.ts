@@ -1,7 +1,7 @@
 // src/app/api/public/demande/route.ts
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
+import { isRateLimited, recordAttempt, getClientIp, isTooFast, corpsTropGros } from "@/lib/rate-limit";
 import { EMAIL_RE, photosValides } from "@/lib/validation-public";
 import { notifierProprietaire } from "@/lib/push-serveur";
 import { notifDemandeDevis } from "@/lib/push-evenements";
@@ -12,6 +12,7 @@ const MAX_NOM = 200, MAX_TEL = 40, MAX_EMAIL = 200, MAX_ADRESSE = 300, MAX_DESCR
 const MAX_DISPO = 500, MAX_PHOTOS = 10, MAX_TYPES = 20, MAX_TYPE_LEN = 100;
 
 export async function POST(req: NextRequest) {
+  if (corpsTropGros(req, 1000000)) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
 
