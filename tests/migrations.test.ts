@@ -12,7 +12,8 @@ const FICHIER_RLS = join(process.cwd(), "supabase", "optionnel", "rls_proprietai
 const colonnes = async (db: PGlite) =>
   (await db.query<{ table: string; colonne: string; type: string }>(
     `select table_name as "table", column_name as colonne, data_type as type
-       from information_schema.columns where table_schema = 'public' order by 1, 2`)).rows;
+       from information_schema.columns c where table_schema = 'public'
+        and exists (select 1 from information_schema.tables t where t.table_schema = c.table_schema and t.table_name = c.table_name and t.table_type = 'BASE TABLE') order by 1, 2`)).rows;
 
 const A = "11111111-1111-1111-1111-111111111111";
 const B = "22222222-2222-2222-2222-222222222222";

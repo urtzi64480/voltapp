@@ -46,7 +46,7 @@ export async function chargerApercuSignature(client: any, token: string): Promis
   if ((!logoUrl || !entreprise) && devis.user_id) {
     try {
       const { data: p } = await client
-        .from("profil").select("nom_entreprise, logo_url").eq("id", devis.user_id).maybeSingle();
+        .from("profil_public").select("nom_entreprise, logo_url").eq("id", devis.user_id).maybeSingle();
       if (p) { logoUrl = logoUrl || p.logo_url || undefined; entreprise = entreprise || nomAffiche(p); }
     } catch { /* idem */ }
   }

@@ -18,7 +18,7 @@ async function charger(uid: string, fichier: string) {
   let entreprise = "";
   let logoUrl: string | undefined;
   try {
-    const { data: p } = await supabase.from("profil").select("nom_entreprise, prenom, nom, logo_url").eq("id", lien.uid).maybeSingle();
+    const { data: p } = await supabase.from("profil_public").select("nom_entreprise, prenom, nom, logo_url").eq("id", lien.uid).maybeSingle();
     if (p) { entreprise = nomAffiche(p); logoUrl = (p as { logo_url?: string }).logo_url || undefined; }
   } catch { /* aperçu sans nom */ }
   if (!logoUrl) logoUrl = await logoDepuisBucket(supabase, lien.uid);
