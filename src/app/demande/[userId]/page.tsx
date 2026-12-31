@@ -274,7 +274,7 @@ function DemandePageContent({ userId }: { userId: string }) {
   useEffect(() => {
     async function loadProfil() {
       const { data } = await supabase
-        .from("profil")
+        .from("profil_public")
         .select("nom_entreprise, logo_url")
         .eq("id", userId)
         .single();

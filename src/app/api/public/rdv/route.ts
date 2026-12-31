@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { parisDateTime, parisYMD } from "@/lib/ics";
 import { listerCalendriers, chargerEvenements } from "@/lib/calendriers-publics";
 import { discoverCalendarUrl, createCalDAVEvent } from "@/lib/caldav";
+import { EMAIL_RE, photosValides } from "@/lib/validation-public";
 import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
 import { notifierProprietaire } from "@/lib/push-serveur";
 import { notifRdv } from "@/lib/push-evenements";
@@ -42,7 +43,10 @@ export async function POST(req: NextRequest) {
     || (adresse?.length ?? 0) > MAX_ADRESSE || (description?.length ?? 0) > MAX_DESCRIPTION) {
     return NextResponse.json({ error: "Un des champs est trop long." }, { status: 400 });
   }
-  if (photos !== undefined && (!Array.isArray(photos) || photos.length > MAX_PHOTOS || photos.some(p => typeof p !== "string" || p.length > 2000))) {
+  if (email?.trim() && !EMAIL_RE.test(email.trim())) {
+    return NextResponse.json({ error: "Adresse e-mail invalide." }, { status: 400 });
+  }
+  if (photos !== undefined && (!Array.isArray(photos) || photos.length > MAX_PHOTOS || !photosValides(photos))) {
     return NextResponse.json({ error: "Photos invalides." }, { status: 400 });
   }
   if (periode !== "matin" && periode !== "aprem") {

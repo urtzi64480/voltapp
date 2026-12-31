@@ -2,6 +2,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
+import { EMAIL_RE, photosValides } from "@/lib/validation-public";
 import { notifierProprietaire } from "@/lib/push-serveur";
 import { notifDemandeDevis } from "@/lib/push-evenements";
 
@@ -48,8 +49,10 @@ export async function POST(req: NextRequest) {
     || (disponibilites?.length ?? 0) > MAX_DISPO) {
     return NextResponse.json({ error: "Un des champs est trop long." }, { status: 400 });
   }
-  if (photos !== undefined && (!Array.isArray(photos) || photos.length > MAX_PHOTOS
-    || photos.some(u => typeof u !== "string" || u.length > 2000))) {
+  if (email?.trim() && !EMAIL_RE.test(email.trim())) {
+    return NextResponse.json({ error: "Adresse e-mail invalide." }, { status: 400 });
+  }
+  if (photos !== undefined && (!Array.isArray(photos) || photos.length > MAX_PHOTOS || !photosValides(photos))) {
     return NextResponse.json({ error: "Photos invalides." }, { status: 400 });
   }
 

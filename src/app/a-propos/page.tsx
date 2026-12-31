@@ -28,7 +28,7 @@ interface Realisation {
 
 export async function generateMetadata(): Promise<Metadata> {
   const { data } = await supabase
-    .from("profil")
+    .from("profil_public")
     .select("logo_url")
     .eq("id", USER_ID)
     .single();
