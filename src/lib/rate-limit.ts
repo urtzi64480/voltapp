@@ -15,8 +15,7 @@ export const MIN_SUBMIT_DELAY_MS = 2500;
  * Ne prend en compte que les tentatives enregistrées via recordAttempt (voir plus bas) —
  * un échec serveur, un créneau déjà pris, etc. ne consomment pas le quota, pour ne pas
  * pénaliser un client qui corrige une erreur et recommence.
- * "Fail open" en cas d'erreur DB (ex: table pas encore migrée) : on ne bloque pas
- * un vrai client par erreur, on se contente de logger.
+ * "Fail closed" en cas d'erreur DB : on refuse (et on logge) plutôt que de laisser passer un flood.
  */
 export async function isRateLimited(
   supabase: SupabaseClient,
@@ -35,8 +34,9 @@ export async function isRateLimited(
     .gte("created_at", since);
 
   if (error) {
+    // « Fail closed » : si le compteur est illisible, on refuse plutôt que de laisser passer un flood.
     console.error("Erreur vérification rate limit:", error);
-    return false;
+    return true;
   }
 
   return (count ?? 0) >= RATE_LIMIT_MAX_REQUESTS;
@@ -68,4 +68,25 @@ export function getClientIp(req: Request): string {
 export function isTooFast(loadedAt: unknown): boolean {
   if (typeof loadedAt !== "number") return false; // pas de timestamp fourni : on ne bloque pas
   return Date.now() - loadedAt < MIN_SUBMIT_DELAY_MS;
+}
+
+/**
+ * Limiteur en mémoire (par instance serverless) pour les routes publiques légères sans table dédiée
+ * (suivi des visites, clics) : au plus `max` appels par clé sur `fenetreMs`. Meilleur effort : il
+ * complète, sans remplacer, la protection de la base.
+ */
+const compteurs = new Map<string, number[]>();
+export function limiteMemoire(cle: string, max: number, fenetreMs: number, maintenant = Date.now()): boolean {
+  const recents = (compteurs.get(cle) ?? []).filter(t => maintenant - t < fenetreMs);
+  if (recents.length >= max) { compteurs.set(cle, recents); return true; }
+  recents.push(maintenant);
+  compteurs.set(cle, recents);
+  if (compteurs.size > 5000) { for (const k of compteurs.keys()) { if (compteurs.size <= 2500) break; compteurs.delete(k); } }
+  return false;
+}
+
+/** true si le corps annoncé dépasse la taille maximale (anti-flood mémoire). */
+export function corpsTropGros(req: Request, maxOctets = 200_000): boolean {
+  const n = Number(req.headers.get("content-length") ?? "0");
+  return Number.isFinite(n) && n > maxOctets;
 }

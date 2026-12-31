@@ -16,7 +16,7 @@ describe("024 — le profil n'est plus lisible sans connexion", async () => {
     try { return await db.query(sql); } finally { await db.exec("reset role"); }
   };
   it("un visiteur ne lit ni l'IBAN ni le profil, seulement la vue nom + logo", async () => {
-    expect((await enTantQue("anon", null, "select * from profil")).rows).toHaveLength(0);
+    await expect(enTantQue("anon", null, "select * from profil")).rejects.toThrow(); // depuis 025 : aucun droit du tout
     await expect(enTantQue("anon", null, "select iban from profil_public")).rejects.toThrow();
     const r = (await enTantQue("anon", null, "select nom_entreprise from profil_public")).rows as { nom_entreprise: string }[];
     expect(r[0].nom_entreprise).toBe("Elektron");

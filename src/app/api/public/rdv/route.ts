@@ -5,7 +5,7 @@ import { parisDateTime, parisYMD } from "@/lib/ics";
 import { listerCalendriers, chargerEvenements } from "@/lib/calendriers-publics";
 import { discoverCalendarUrl, createCalDAVEvent } from "@/lib/caldav";
 import { EMAIL_RE, photosValides } from "@/lib/validation-public";
-import { isRateLimited, recordAttempt, getClientIp, isTooFast } from "@/lib/rate-limit";
+import { isRateLimited, recordAttempt, getClientIp, isTooFast, corpsTropGros } from "@/lib/rate-limit";
 import { notifierProprietaire } from "@/lib/push-serveur";
 import { notifRdv } from "@/lib/push-evenements";
 
@@ -19,6 +19,7 @@ const MAX_JOURS_A_L_AVANCE = 60; // même fenêtre que /api/public/disponibilite
 const MAX_NOM = 200, MAX_TEL = 40, MAX_EMAIL = 200, MAX_ADRESSE = 300, MAX_DESCRIPTION = 2000, MAX_PHOTOS = 10;
 
 export async function POST(req: NextRequest) {
+  if (corpsTropGros(req, 100000)) return NextResponse.json({ error: "Requête trop volumineuse." }, { status: 413 });
   const body = await req.json().catch(() => null);
   if (!body) return NextResponse.json({ error: "Requête invalide." }, { status: 400 });
 

@@ -23,7 +23,8 @@ const nextConfig = {
             key: "Content-Security-Policy",
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-eval' 'unsafe-inline' https://unpkg.com",
+              // 'unsafe-eval' uniquement en développement (Next en a besoin pour le rechargement à chaud) ; jamais en production.
+              `script-src 'self' ${process.env.NODE_ENV === "production" ? "" : "'unsafe-eval' "}'unsafe-inline' https://unpkg.com`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com",
               "font-src 'self' https://fonts.gstatic.com",
               "img-src 'self' data: blob: https:",
@@ -34,6 +35,8 @@ const nextConfig = {
               "base-uri 'self'",
               "form-action 'self'",
               "worker-src 'self' blob:",
+              "upgrade-insecure-requests",
+              "manifest-src 'self'",
             ].join("; "),
           },
         ],
