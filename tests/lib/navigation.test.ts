@@ -12,6 +12,7 @@ describe("navigation", () => {
     expect(rubriqueDe("/devis/abc/fin-chantier")).toBe("Ventes");
     expect(rubriqueDe("/planning")).toBe("Chantier");
     expect(rubriqueDe("/export-comptable")).toBe("Pilotage");
+    expect(rubriqueDe("/urssaf")).toBe("Pilotage");
     expect(rubriqueDe("/parametres")).toBe("Outils");
     expect(rubriqueDe("/dashboard")).toBeNull();
   });
@@ -22,7 +23,7 @@ describe("navigation", () => {
   it("chaque page du menu n'apparaît qu'une fois", () => {
     const hrefs = RUBRIQUES.flatMap(r => r.items.map(i => i.href));
     expect(new Set(hrefs).size).toBe(hrefs.length);
-    expect(hrefs).toHaveLength(20);
+    expect(hrefs).toHaveLength(21);
   });
   it("le suivi de chantier est dans la rubrique Chantier et s'allume sur ses sous-pages", () => {
     expect(rubriqueDe("/suivi")).toBe("Chantier");
